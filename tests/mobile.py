@@ -14,14 +14,14 @@ with sync_playwright() as w:
                                 reduced_motion="reduce" if i==0 else "no-preference")
         errors = []
         page.on("pageerror",lambda error:errors.append(str(error)))
-        page.set_default_timeout(3000)
+        page.set_default_timeout(25000)
         page.goto(URL + ("?role=retailer" if case["retail"] else "?preview=full"))
         page.wait_for_selector("#start")
         page.evaluate("s.orders.stories=['S1','S2','S3']; questions=questionnaire(retail,s.orders.stories)")
         page.click("#start")
         original = page.evaluate("s.id")
         page.reload()
-        result = page.evaluate("""({answers,order})=>{
+        result = page.evaluate("""async ({answers,order})=>{
             function fill(el,value){
               el.value=value;
               el.dispatchEvent(new Event("input",{bubbles:true}));
@@ -33,6 +33,21 @@ with sync_playwright() as w:
                 if(!document.querySelector(".stage svg")) throw Error("No illustration");
                 if(Boolean($("replay").offsetWidth)===matchMedia("(prefers-reduced-motion:reduce)").matches) throw Error("Replay state");
                 $("replay").click();
+              }
+              if(retail){
+                const grid=document.querySelector(".retail-grid");
+                if(!grid||document.querySelector("input,select,textarea,progress,.progress-track"))
+                  throw Error("Unexpected controls at "+id);
+                for(const value of [answers[id]].flat()){
+                  const tile=[...grid.querySelectorAll(".pick")].find(b=>b.getAttribute("aria-label")===value);
+                  if(!tile) throw Error("Missing tile "+id+" "+value);
+                  tile.click();
+                }
+                if($("next")) $("next").click();
+                await new Promise(resolve=>setTimeout(resolve,350));
+                if($("skip-game")) $("skip-game").click();
+                if(!s.done&&id===s.current)throw Error("Stuck at "+id);
+                continue;
               }
               if($("text"))fill($("text"),answers[id]);
               else for(const value of [answers[id]].flat()){

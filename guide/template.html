@@ -41,6 +41,7 @@ footer{text-align:center;margin:35px 0;color:#546971;font-size:14px}
 <nav id="nav"></nav><main id="view"></main>
 <footer>Illustrative personas · No survey responses are saved or submitted</footer>
 <script>
+const rebuilding=false;
 /* schema */
 /* drawings */
 
@@ -57,17 +58,17 @@ const profiles=[
  ['Meera','Student · unaware','Uses glue for projects but a family member buys it. Recognises only Fevicol.',{...base,...student,B01:"No",S1:"Use glue",S1p:"Another adhesive"}],
  ['Ravi','Aware · never tried','Buys another adhesive. Gets the question about barriers to trying Fevibond.',{...awareExample,B07:"Confirmed my choice",B08:"Fevicol",S2p:"Another adhesive",S3:"Use glue",S3p:"Hot glue"}],
  ['Iqbal','Cobbler · repeat buyer','Uses Fevibond on the last job and gets trade, repeat use and channel questions.',{...loyal,...trade,F04:"4 or more times",B02:"Hardware shop",F15:"Hardware shop"}],
- ['Nisha','Lapsed user','Last used Fevibond over a year ago. Now shops online and names a replacement.',{...awareExample,F02:past,F07:"Yes",F14:"Switched products",X02:"Local glue",B02:"Online",S3:"Use glue",S3p:"Another adhesive"}],
+ ['Nisha','Lapsed user','Last used Fevibond over a year ago. Now shops online and names a replacement.',{...awareExample,F02:past,F07:"Yes",F14:"Switched products",X02:"Local glue",B02:"Online",S2:"Use tape",S3:"Use glue",S3p:"Another adhesive"}],
  ['Dev','User · non-buyer','Uses Fevibond at work. Skips the personal purchase and channel questions.',{...loyal,B01:"No",F07:"No",L07:"Employer or teacher"}],
  ['Sana','Buyer · usage unsure','Bought Fevibond but is unsure whether she used it herself.',{...awareExample,F02:unsure,F07:"Yes",B06:"Fevibond",B01:"For another occasion"}],
  ['Arun','Stockout · switched','A cobbler asked for Fevibond and took the shopkeeper’s suggestion.',{...loyal,...trade,B02:"Hardware shop",B05:"No",B07:"Changed my choice",B08:"Dendrite",B03:"Dendrite",B09:"Bought another brand",L03:"Dendrite",F19:"No"}],
  ['Neha','Abandoned purchase','Wanted a particular brand but left without buying.',{...awareExample,B01:"For another occasion",B06:"Fevibond",B05:"No",B09:"Left without buying"}],
  ['Jay','Recognition mismatch','Did not recognise the name but reports a past use. Preserve both answers for review.',{...base,F02:past,F07:"No"}],
- ['Kiran','Stocking retailer','Carries Fevibond and recalls a recommendation.',{T02:"In stock",T04:"6–15",T13:"Paper glue"},true],
- ['Pooja','Out of stock','Normally stocks the brand but has run out. No recent requests.',{T02:"Temporarily out",T04:"None"},true],
- ['Manoj','Former stockist','Stopped stocking but still gets customer requests.',{T02:"Stopped stocking",T04:"1–5",T13:"Local repair shop"},true],
- ['Leela','Never stocked','No reported requests or past recommendation.',{T02:"Never stocked",T04:"None",T07:"No customer comes to mind"},true],
- ['Hari','Stock uncertain','Unsure of stock and demand. Skips both follow-ups.',{T02:unsure,T04:unsure,T07:"No customer comes to mind"},true]
+ ['Kiran','Stocking retailer','Carries Fevibond and recalls a recommendation.',{T02:"In stock",T04:"6–15",T06:"Once",T09:"Bought a different glue",T13:"Fevicol"},true],
+ ['Pooja','Out of stock','Normally stocks the brand but has run out. No recent requests.',{T02:"Temporarily out",T04:"None",T11:"Help choosing",T13:"No advice",T14:"Left without buying"},true],
+ ['Manoj','Former stockist','Stopped stocking but still gets customer requests.',{T02:"Stopped stocking",T04:"1–5",T13:"A non-glue option",T14:"Bought a non-glue option"},true],
+ ['Leela','Never stocked','No reported requests or past recommendation.',{T02:"Never stocked",T04:"None",T07:"No glue customers in 30 days"},true],
+ ['Hari','Stock uncertain','Unsure of stock and demand. Skips both follow-ups.',{T02:unsure,T04:unsure,T07:"No glue customers in 30 days"},true]
 ];
 const schemas=[questionnaire(false),questionnaire(true)];
 const gates=Object.fromEntries(schemas.flat().map(q=>[q.id,q.gate]));

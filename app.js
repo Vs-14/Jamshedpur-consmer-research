@@ -3,7 +3,7 @@ const CONFIG = { SHEETS_ENDPOINT: "", STUDY_VERSION: "v7.0" };
 const retail = new URLSearchParams(location.search).get("role") === "retailer";
 const rebuilding = !retail && new URLSearchParams(location.search).get("preview") !== "full";
 const role = retail ? "retailer" : "consumer";
-const KEY = "ef_v7_" + role + (CONFIG.SHEETS_ENDPOINT ? "" : "_preview");
+const KEY = (retail ? "ef_v8_" : "ef_v7_") + role + (CONFIG.SHEETS_ENDPOINT ? "" : "_preview");
 const QUEUE = "ef_v7_queue";
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -118,10 +118,11 @@ function optionsFor(q) {
 }
 
 function render() {
+  $("screen").classList.toggle("shop",retail);
   const welcome = s.current === "welcome";
   if (welcome) {
-    $("screen").innerHTML = `<div class="cover">${illustration("welcome")}</div>
-      ${retail ? `<small>Shopkeeper interview</small><h1>Behind the counter</h1><p>Tell us what customers ask for and what you keep in stock. No customer names, please.</p>` : `<small>Everyday life · ${rebuilding?2:3} mini stories</small>
+    $("screen").innerHTML = `<div class="cover">${retail ? shopScene("welcome") : illustration("welcome")}</div>
+      ${retail ? `<small>Shopkeeper interview</small><h1>Behind the counter</h1><p>Tell us what you stock, what customers ask for and what they buy. Please leave out names.</p>` : `<small>Everyday life · ${rebuilding?2:3} mini stories</small>
       <h1>What would you do?</h1>
       <p>Tell us about the things you make, decorate or repair. Then choose what you’d do in ${rebuilding?"two":"three"} short stories. There are no right answers.</p>`}
       <button id="start" class="btn btn-primary">Let's begin <span>→</span></button>
@@ -133,6 +134,7 @@ function render() {
         shownGames.clear();
         return startOpening($("screen"), () => { s = fresh(); render(); }, continuePreview);
       }
+      if(retail && !s.answers.T01) shownGames.clear();
       s.current = questions[0].id;
       s.startedAt = new Date().toISOString();
       sync();
@@ -151,6 +153,7 @@ function render() {
       if (rebuilding && ["L01","L09","L02","L03"].includes(q.id)) {
         for(const item of questions) if(item.sec==="fevibond") delete s.answers[item.id];
       }
+      if(retail && q.id==="T02") delete s.answers.T10;
       // A changed answer can change the meaning of later answers in this section.
       for (const later of questions.slice(questions.indexOf(q)+1)) {
         if (later.sec !== q.sec) break;
@@ -171,6 +174,11 @@ function render() {
     if (!rebuilding && q.id==="P04" && !drafts.P04.includes(s.answers.P05)) delete s.answers.P05;
     const next = screens(visible()), j = next.findIndex(x => x.id === q.id) + 1;
     if (j < next.length) s.current = next[j].id; else s.done = true;
+    if(retail && q.id==="T15" && !["Other",unsure].includes(s.answers.T15) && !shownGames.has("bag")){
+      shownGames.add("bag");
+      sync();
+      return bagPurchase($("screen"),s.answers.T15,render);
+    }
     const game = q.id==="S1p" ? "shoe" : q.id==="S2p" ? "photo" :
       q.id==="L03" ? (s.answers.L01==="Repair" ? "shoe" : "photo") : null;
     if (rebuilding && game && !shownGames.has(game)) {
@@ -186,6 +194,7 @@ function render() {
   }
   function previousTile() {
     keepTime();
+    if(retail){ s.current=i ? list[i-1].id : "welcome"; save(); render(); window.scrollTo(0,0); return; }
     if (!i || (rebuilding && q.id==="F01")) {
       returnToGlue();
       return;
@@ -193,6 +202,7 @@ function render() {
     s.current = list[i-1].id;
     render();
   }
+  if(retail) return retailerTiles($("screen"), q, optionsFor(q), value, s.answers, previousTile, choice=>advance({[q.id]:choice},[]));
   if (rebuilding) {
     const choose=choice=>advance({[q.id]:choice},[]);
     const screen=$("screen");
@@ -329,7 +339,12 @@ function thanks() {
   window.scrollTo(0, 0);
   $("screen").onchange = null;
   $("screen").oninput = null;
-  $("screen").innerHTML = `${retail ? "" : passport(s.answers) + `<small>${rebuilding?2:3} stories complete</small><h2>${profileTitle(s.answers)}</h2><p>Your top pick was <strong>${esc(s.answers.P05 || s.answers.P04[0])}</strong>.</p>`}<h1>Thanks for sharing!</h1><p class="note" id="status">Sending your response…</p><div class="actions"><button class="btn btn-secondary" id="retry">Retry sending</button><button class="btn btn-primary" id="new">New response</button></div>`;
+  $("screen").innerHTML = `${retail ? shopReceipt(s.answers) : passport(s.answers) + `<small>${rebuilding?2:3} stories complete</small><h2>${profileTitle(s.answers)}</h2><p>Your top pick was <strong>${esc(s.answers.P05 || s.answers.P04[0])}</strong>.</p>`}<h1>Thanks for sharing!</h1><p class="note" id="status">Sending your response…</p><div class="actions"><button class="btn btn-secondary" id="retry">Retry sending</button><button class="btn btn-primary" id="new">New response</button></div>`;
+  if(retail){
+    const title=$("screen").querySelector("h1");
+    title.tabIndex=-1;
+    title.focus({preventScroll:true});
+  }
   $("new").onclick = () => {
     s = fresh();
     questions = questionnaire(retail,s.orders.stories);

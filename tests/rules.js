@@ -81,3 +81,31 @@ for(const id of ['S1','S2']){
 }
 assert(!story('S2r').show({S1r:'Price',S2p:'Not sure'}));
 console.log('Consumer story choices and follow-ups passed');
+
+// Cover shop status, demand, advice and outcomes independently of the sample interviews.
+const shop = questionnaire(true);
+const retailField = id => shop.find(q=>q.id===id);
+const eligible = (id,a) => !!retailField(id).show(a);
+assert.equal(screenList(shop).length,shop.length);
+assert(shop.every(q=>q.type!=="text" && q.options.length));
+for(const T02 of retailField('T02').options){
+  for(const T04 of retailField('T04').options){
+    const a={T02,T04};
+    const demand=['1–5','6–15','16 or more'].includes(T04);
+    assert.equal(eligible('T03',a),['Never stocked','Stopped stocking'].includes(T02));
+    assert.equal(eligible('T06',a),['In stock','Temporarily out'].includes(T02));
+    assert.equal(eligible('T05',a),demand);
+    assert.equal(eligible('T09',{...a,T06:'Never'}),demand && T02!=='In stock');
+    assert.equal(retailField('T07').optionsFn(a).includes('No glue customers in 30 days'),!demand);
+    assert.equal(retailField('T12').optionsFn(a).includes('Fevibond'),T04!=='None');
+    assert.equal(retailField('T15').optionsFn({...a,T14:'Bought glue'}).includes('Fevibond'),T02!=='Never stocked');
+  }
+}
+assert(!eligible('T11',{T07:'No glue customers in 30 days'}));
+assert(!retailField('T16').options.includes('Fevibond'));
+for(const T09 of retailField("T09").options) assert.equal(eligible('T16',{T09}),T09==='Bought a different glue');
+for(const T11 of retailField("T11").options) assert.equal(eligible('T12',{T11}),T11==='A specific brand');
+for(const T13 of retailField('T13').options) assert.equal(eligible('T08',{T13}),!['No advice','Not sure'].includes(T13));
+for(const T14 of retailField('T14').options) assert.equal(eligible('T15',{T14}),T14.startsWith('Bought'));
+assert(!retailField('T15').optionsFn({T14:'Bought a non-glue option'}).includes('Fevibond'));
+console.log('Retailer stock, demand, advice and purchase branches passed');

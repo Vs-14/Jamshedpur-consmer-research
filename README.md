@@ -4,7 +4,9 @@
 
 This English survey explores how people in Jamshedpur choose and use glue. It asks about brand recall before showing logos, then covers shoe repair, scrapbooking, willingness to pay for 50 ml and three priorities for an ideal glue.
 
-**Preview only.** Consumer answers stay in memory and disappear on refresh. The games collect no data. Before fieldwork, use a neutral URL to avoid prompting brand recall and verify consent and response storage.
+The retailer interview covers demand, stockouts and the last customer visit.
+
+**Preview only.** Consumer answers disappear on refresh. Retailer answers stay in the browser until you select **New response**. The games collect no data. Before fieldwork, use a neutral URL to avoid prompting brand recall and verify consent and response storage.
 
 ## Run and test
 
