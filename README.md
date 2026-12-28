@@ -1,21 +1,24 @@
-# Fevibond · English field pilot (v7)
+# Fevibond survey
 
-- [Consumer preview](https://vs-14.github.io/Fevibond-survey/) keeps choices in memory only. Run `python tests/opening.py` for this route.
-- [Previous full consumer pilot](https://vs-14.github.io/Fevibond-survey/?preview=full)
-- [Store interview](https://vs-14.github.io/Fevibond-survey/?role=retailer)
-- [Interactive guide](https://vs-14.github.io/Fevibond-survey/paths.html)
-- [Research plan and evidence](RESEARCH.md) and [field checklist](PILOT.md)
+[Open the consumer prototype](https://vs-14.github.io/Fevibond-survey/) · [Retailer interview](https://vs-14.github.io/Fevibond-survey/?role=retailer)
 
-This is a prototype. Hindi and field tracking are deferred. Answers stay in the browser with the endpoint blank. New response replaces the current preview. Use a neutral URL before measuring recall. Do not share the guide with participants before interviewing.
+This English survey explores how people in Jamshedpur choose and use glue. It asks about brand recall before showing logos, then covers shoe repair, scrapbooking, willingness to pay for 50 ml and three priorities for an ideal glue.
 
-## Development
+**Preview only.** Consumer answers stay in memory and disappear on refresh. The games collect no data. Before fieldwork, use a neutral URL to avoid prompting brand recall and verify consent and response storage.
 
-Run `python -m http.server 8080` from the repository root. Serve the static files together. There is no bundler. The consumer preview uses `continuePreview` in `app.js`, `storyQuestions` in `shoe.js` and the interactions in `studio.js`. It asks for recall before showing logos, presents shoe repair then scrapbook, and asks for a maximum price for 50 ml in ₹10 increments before the three-choice bottle reveal. The older pilot uses `survey.js` and randomises story order once per response. The guide fixes order to make comparisons repeatable. No A/B groups.
+## Run and test
 
-After changing survey.js, art.js or guide/template.html run `python guide/build.py` to refresh the portable paths.html. Run `node tests/rules.js`, then `python tests/mobile.py` and `python tests/paths.py` with the server running, Python Playwright and Chromium at /usr/bin/chromium.
+From the repository root, run `python -m http.server 8080` and open [localhost:8080](http://localhost:8080/).
 
-Keep v7 separate from v6. The same IDs can have changed meanings. The existing Apps Script is dormant with its placeholder ID and an empty client endpoint. Data collection needs separate review, a restricted-access data store, consent procedures, retry tests and a deployment decision.
+In a second terminal, run the checks with Node.js, Python Playwright and Chromium at `/usr/bin/chromium`.
 
-## Engagement games
+```sh
+node tests/rules.js
+python tests/opening.py
+```
 
-The three-second shoe and photo activities are for engagement only. Keep strokes, coverage, completion, skips and game results out of research records and backend submissions. The preview draws each trail temporarily and discards it on leaving the activity. Each activity is offered at most once per run.
+## Research and earlier pilot
+
+[Research plan](RESEARCH.md) · [Field checklist](PILOT.md) · [Earlier consumer pilot](https://vs-14.github.io/Fevibond-survey/?preview=full) · [Earlier pilot guide](https://vs-14.github.io/Fevibond-survey/paths.html)
+
+Rebuild the guide with `python guide/build.py` after changing `survey.js`, `art.js` or `guide/template.html`. Check the earlier pilot and guide with `python tests/mobile.py` and `python tests/paths.py`.
