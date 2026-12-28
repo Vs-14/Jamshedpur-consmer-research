@@ -65,7 +65,7 @@ function continuePreview(answers, back, avatar) {
     original("X04",{text:"What would make you try a new glue?",options:["Lower price","Free sample","See it work","Someone I trust suggests it","Other","Nothing"],random:4}),
     ...(uses(answers)?[original("F13",{text:"What frustrates you most about using glue?",
       options:["Weak hold","Slow drying","Mess or stains","Dries in the pack","Other","Nothing"],random:4})]:[]),
-    Q("W01","price","What’s the most you’d pay for a 20 ml tube of multipurpose glue?",["₹10","₹20","₹50","₹100","Another amount","Wouldn’t buy",unsure]),
+    Q("W01","price","What’s the most you’d pay for a 50 ml tube of multipurpose glue?",[10,20,50,100]),
     original("P04",{text:"Build your ideal glue",options:Object.keys(formula),random:6,max:3})
   ];
   if(firstRecall!==undefined)s.answers.R01=firstRecall;
@@ -198,7 +198,7 @@ function render() {
     const screen=$("screen");
     const correctPack=()=>{ keepTime(); s.current="L03"; render(); };
     if(q.id==="R01") return recallTiles(screen,previousTile,label=>{firstRecall=label;choose(label);});
-    if(q.id==="W01") return priceTiles(screen,q,value,previousTile,choose);
+    if(q.id==="W01") return priceTiles(screen,q,value,choose);
     if(q.id==="P04") return blendTiles(screen,optionsFor(q),previousTile,choose);
     if(q.id==="F04"){
       const confirmation=questions.find(item=>item.id==="F19");

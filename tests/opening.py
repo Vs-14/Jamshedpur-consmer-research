@@ -150,14 +150,23 @@ with sync_playwright() as w:
         if width!=320: pick('F13')
         wait('W01')
         assert page.locator('.note-art').count()==4
-        page.locator('.money .pick').nth(4 if width==390 else 2).tap()
-        if width==390:
-            page.fill('#amount','0')
-            assert page.is_disabled('#next')
-            page.fill('#amount','35')
+        assert '50 ml' in page.inner_text('#prompt')
+        notes=page.locator('.money .pick')
+        assert notes.count()==4 and page.is_disabled('#next')
+        for taps in [[3,2],[0,0,0],[1,0]]:
+            for i in taps: notes.nth(i).tap()
+            assert page.inner_text('#total')==('₹150' if taps[0]==3 else '₹30')
+            if taps!=[1,0]:
+                page.tap('#clear-price')
+                assert page.is_disabled('#next')
         page.tap('#next')
         wait('P04')
-        assert page.evaluate('s.answers.W01')==('₹35' if width==390 else '₹50')
+        assert page.evaluate('s.answers.W01')=='₹30'
+        page.tap('#back')
+        wait('W01')
+        assert page.inner_text('#total')=='₹30'
+        page.tap('#next')
+        wait('P04')
         picks=page.locator('.mix-options .pick')
         assert picks.count()==6
         colors=picks.evaluate_all("els=>els.map(el=>el.style.getPropertyValue('--tile'))")

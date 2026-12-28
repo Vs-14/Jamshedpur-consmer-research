@@ -45,32 +45,50 @@ function recallTiles(screen,back,choose){
   $("brand-entry").onsubmit=e=>{e.preventDefault();if(input.value.trim())choose(input.value.trim());};
 }
 
-function priceTiles(screen,q,value,back,choose) {
-  const custom=value && !q.options.includes(value);
+// These illustrated note buttons stay sharp even on high-density phone screens.
+function rupeeNote(amount) {
+  const petals=Array.from({length:12},(_,i)=>
+    `<ellipse rx="13" ry="34" transform="rotate(${i*15})"/>`).join("");
+  return `<svg class="note-art" viewBox="0 0 240 114" aria-hidden="true">
+    <rect width="240" height="114" fill="var(--paper-note)"/>
+    <path fill="currentColor" opacity=".14" d="M0 0h41v114H0zM222 0h18v114h-18z"/>
+    <g stroke="currentColor" fill="none">
+      <path d="M7 18q11 0 11-11h204q0 11 11 11v78q-11 0-11 11H18q0-11-11-11Z" stroke-width="2"/>
+      <rect x="11" y="11" width="218" height="92" rx="10" stroke-dasharray="2 3"/>
+      <g opacity=".35" transform="translate(49 53) scale(1.24)">${petals}</g>
+      <g opacity=".22" transform="translate(164 56) scale(1.85 1.16)">${petals}</g>
+    </g>
+    <g stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">
+      <path fill="var(--wash)" d="M17 104Q18 89 40 81L41 69H65L68 84Q85 90 90 104Z"/>
+      <path fill="var(--paper-note)" d="M37 57Q26 49 29 63Q30 70 37 71Q44 90 58 86Q73 84 74 60L73 46C76 15 34 16 35 45Z"/>
+      <path fill="none" d="M36 52L46 56M58 56Q61 54 64 56M60 60l3 7-5 1M48 70q8 8 18 2M40 83q8 14 29 20M34 86l10 17"/>
+      <g fill="#fff" fill-opacity=".6"><circle cx="51" cy="57" r="8"/><circle cx="71" cy="56" r="7"/></g>
+      <path d="M49 57h3m17-1h2M54 71l4-1 5 1" fill="none"/>
+    </g>
+    <text x="157" y="76" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="850" font-size="${amount===100?49:57}" letter-spacing="-2" fill="currentColor">₹${amount}</text>
+  </svg>`;
+}
+
+function priceTiles(screen,q,value,choose) {
+  let total=value?Number(value.slice(1)):0;
   prepare(screen,`<h2 id="prompt" tabindex="-1">${q.text}</h2>
-    <p>Imagine it works for your task. Pick your limit or enter another amount.</p>
-    <div class="choices money">${q.options.map((label,i)=>`<button class="pick" aria-pressed="false">
-      ${i<4?`<span class="note-art n${i}" aria-hidden="true"></span>`:tilePicture(label)}<span>${label}</span></button>`).join("")}</div>
-    <form id="offer"><div id="custom" hidden><label for="amount">Your maximum in whole rupees</label>
-      <input id="amount" type="text" inputmode="numeric" pattern="[1-9][0-9]*" autocomplete="off" placeholder="₹" aria-label="Amount in rupees"></div>
-    <div class="actions"><button class="btn btn-primary" id="next" disabled>Continue <span>→</span></button></div></form>`,back);
-  const buttons=screen.querySelectorAll(".money button"), input=$("amount");
-  let selected;
-  function select(index){
-    selected=index;
-    buttons.forEach((b,i)=>b.setAttribute("aria-pressed",i===index));
-    $("custom").hidden=index!==4;
-    input.disabled=index!==4;
-    $("next").disabled=index<0 || (index===4 && !/^[1-9][0-9]*$/.test(input.value));
+    <div class="price-total"><output id="total" aria-live="polite"></output>
+      <button id="clear-price" aria-label="Reset total" title="Reset total" hidden>↺</button>
+    </div>
+    <p>Tap notes to add them. You can tap each one more than once.</p>
+    <div class="choices money">${q.options.map(amount=>`<button class="pick" aria-label="Add ₹${amount}">${rupeeNote(amount)}</button>`).join("")}</div>
+    <div class="actions"><button class="btn btn-primary" id="next" disabled>Continue <span>→</span></button></div>`);
+  function update(){
+    $("total").textContent="₹"+total.toLocaleString("en-IN");
+    $("clear-price").hidden=!total;
+    $("next").disabled=!total;
   }
-  buttons.forEach((b,i)=>b.onclick=()=>{select(i);if(i===4)input.focus();});
-  if(custom)input.value=value.slice(1);
-  input.oninput=()=>select(4);
-  select(custom?4:q.options.indexOf(value));
-  $("offer").onsubmit=e=>{
-    e.preventDefault();
-    if(!$("next").disabled)choose(selected===4?"₹"+input.value:q.options[selected]);
-  };
+  screen.querySelectorAll(".money button").forEach((button,i)=>{
+    button.onclick=()=>{ total+=q.options[i]; update(); };
+  });
+  $("clear-price").onclick=()=>{total=0;update();};
+  $("next").onclick=()=>choose("₹"+total);
+  update();
 }
 
 // The same colour and pictogram identify a choice in the grid and in the bottle.

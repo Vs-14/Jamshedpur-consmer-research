@@ -8,7 +8,7 @@
 .occasion .packs .reaction{font-size:28px}
 .occasion .packs .pick:is(:last-child,:nth-last-child(2)){font-size:14px}
 .occasion .methods .pick:last-child:nth-child(odd),.occasion .research .pick:last-child:nth-child(odd),
-.occasion .recall .pick:last-child,.occasion .money .pick:last-child{grid-column:1/-1;flex-direction:row;min-height:54px}
+.occasion .recall .pick:last-child{grid-column:1/-1;flex-direction:row;min-height:54px}
 .occasion .research .pick{font-size:clamp(14px,4vw,18px);min-height:clamp(79px,12svh,116px);text-wrap:balance;gap:5px;padding:7px}
 .occasion .research .reaction,.occasion .methods .reaction,.occasion .recall .reaction{font-size:clamp(32px,9vw,48px)}
 .occasion .research svg{width:50px}
@@ -17,11 +17,15 @@
 .studio label{background:none;justify-content:center;border:none}
 .studio input{width:100%;height:48px;border:2px solid var(--ink);border-radius:12px;padding:8px 12px;font:inherit}
 .studio .recall .pick{font-size:17px}
-.occasion .money .pick{background:white;width:100%;font-size:clamp(18px,5vw,24px);min-height:0;gap:7px;padding:9px 5px}
-.occasion .money .pick:nth-child(n+5){background:var(--tile);font-size:16px}
-.money .reaction{font-size:27px}
-.note-art{display:block;width:96%;aspect-ratio:870/295;background:url("assets/inr-specimens.png") no-repeat 50% var(--y);background-size:144.14% auto;border-radius:4px}
-.n0{--y:1.2%}.n1{--y:33.9%}.n2{--y:66.4%}.n3{--y:99%}
+.price-total{position:relative;display:flex;align-items:center;justify-content:center;margin:0 auto 24px;background:#d9f6eb;border:2px solid var(--ink);border-radius:16px;min-height:72px}
+.price-total output{font-size:clamp(35px,10vw,46px);line-height:1.25;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+#clear-price{position:absolute;right:4px;width:44px;height:44px;background:none;border:0;font-size:28px}
+.occasion .money .pick{min-height:0;padding:0;overflow:hidden;border-radius:9px;background:var(--paper-note)}
+.occasion .money .pick svg{display:block;width:100%;height:auto}
+.money .pick:nth-child(1){--paper-note:#ffd3ae;--wash:#efa679;color:#66321e}
+.money .pick:nth-child(2){--paper-note:#fff394;--wash:#dbc64b;color:#524611}
+.money .pick:nth-child(3){--paper-note:#a0eee4;--wash:#62c8c2;color:#104c52}
+.money .pick:nth-child(4){--paper-note:#d6c9ff;--wash:#a294e2;color:#392b73}
 .studio .mix{display:block;height:clamp(140px,24svh,236px);margin:0 auto 14px;overflow:visible}
 .studio .mix-options .pick{background:var(--tile);font-size:clamp(14px,3.8vw,18px);min-height:clamp(74px,11.5svh,106px);padding:7px 4px}
 .mix-options .reaction{font-size:clamp(30px,8vw,43px)}
