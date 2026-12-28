@@ -1,10 +1,6 @@
 .opening{padding:clamp(15px,5vw,30px)}
 .stephead,.endline{display:flex;align-items:center;justify-content:space-between;gap:5px}
 .previous{border:0;background:none;padding:0;min-height:44px;font-weight:700;font-size:15px}
-.dots{display:flex;gap:5px}
-.dots b{border:2px solid var(--ink);width:12px;height:12px;border-radius:50%;background:white}
-.dots .here{background:#ffcc43;width:26px;border-radius:10px}
-.dots .past{background:var(--mint)}
 .opening h2{font-size:clamp(28px,7.6vw,39px);margin:18px 0 28px;text-align:center}
 .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px;margin-bottom:8px}
 .pick{display:flex;position:relative;align-items:center;justify-content:center;flex-direction:column;gap:4px;min-height:clamp(125px,39vw,193px);padding:9px 7px 13px;border-radius:19px;background:var(--tile);box-shadow:0 4px var(--ink);font-size:clamp(16px,4.4vw,21px);font-weight:750;line-height:1.15;letter-spacing:-.03em}

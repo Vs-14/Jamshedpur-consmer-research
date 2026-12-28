@@ -1,4 +1,4 @@
-/* Capture real occasions before brand prompts. Keep the stories ahead of detailed brand questions. */
+/* Measure recall before showing any brand marks. */
 const CONFIG = { SHEETS_ENDPOINT: "", STUDY_VERSION: "v7.0" };
 const retail = new URLSearchParams(location.search).get("role") === "retailer";
 const rebuilding = !retail && new URLSearchParams(location.search).get("preview") !== "full";
@@ -17,58 +17,59 @@ const save = () => { if(!rebuilding) store.set(KEY, s); };
 let returnToGlue;
 // Temporary navigation guard only. Never added to a survey record.
 const shownGames = new Set();
+let firstRecall;
 function continuePreview(answers, back, avatar) {
   returnToGlue = back;
   s = fresh();
   s.answers = answers;
-  s.current = uses(answers) ? "L01" : "S1";
   s.orders.stories = ["S1","S2"];
-  const full = questionnaire(false,[]);
-  questions = full.slice(full.findIndex(q=>q.id==="U01")+1).filter(q=>q.sec!=="shop" && !["U05","D02","D03","D04","L06","F08","F11","X02","C01"].includes(q.id));
-  if (!uses(answers)) {
-    questions = questions.filter(q=>!["F04","F19"].includes(q.id));
-  }
   const products = Object.keys(packPhotos);
-  const occasion = questions.findIndex(q=>q.id==="L02");
-  questions.splice(occasion, questions.findIndex(q=>q.id==="F01") - occasion,
-    Q("L09","memory","What inspired your art or craft project most?",
-      ["YouTube","Pinterest","Instagram","TV","Family","Other"],
-      when("Art & craft only",a=>uses(a) && a.L01==="Art & craft")),
-    M("L02","memory","Which materials were you joining?",materials.filter(m=>m!==unsure),project),
-    Q("L03","memory","Which glue did you use?",[...products,"Hot glue","Loose glue","Other"],
-      {...project,random:products.length}),
-    Q("L07","memory","Who suggested the glue?",["Myself","Shopkeeper","Family","Others"],project),
-    M("L08","memory","What else did you seriously consider for the same job?",
-      ["Rubber bands","Tape","Stapler","Sewing","Other","Nothing else"],project),
-    Q("L05","memory","How did the job turn out?",
-      ["Still holding","Came apart later","Didn’t stick","Too soon to tell"],project)
-  );
-  const recap = questions.findIndex(q=>q.id==="S04");
   const brands = Object.keys(brandMarks);
-  const update = (id, fields) => Object.assign(questions.find(q=>q.id===id), fields);
-  update("F01", {options:[...brands,NONE], random:brands.length});
-  update("F03", M("F03","fevibond","Which materials would you expect Fevibond to stick?",materials,informed));
-  update("S04", {text:"Which activity did you do most recently?", options:["Repair","Arts and crafts","Others"]});
-  // The cobbler and replacement paths already ask why the respondent chose them.
-  update("S05", {
-    text:"What mattered most when you picked this glue?",
-    show:a=>!!(a.S04==="Repair" ? a.S1p : a.S04==="Arts and crafts" && a.S2p),
-    optionsFn:a=>["Works on the material","Strong hold",a.S04==="Repair"?"Quick drying":"Clean finish",
-      "Easy to use","Price","Other"]
-  });
-  if (!uses(answers)) {
-    update("F02", {options:[past,never,unsure],hint:"Think back to before the past 12 months."});
-    update("S04", {text:"Which activity did you do most recently, with or without glue?"});
-    update("F14", {text:"Why did you stop using Fevibond?", options:["No further need","Switched methods","Poor results","Price","Couldn’t find it","Others handle the work","Other",unsure]});
-  }
-  update("F06", {text:"Why haven’t you tried Fevibond?",
-    options:["No need for it","Prefer another glue","Unsure how to use it","Couldn’t find it","Price","Other"]});
-  update("X04", {text:"What would make you try a new glue?",
-    options:["Lower price","Free sample","See it work","Someone I trust suggests it","Other","Nothing"],random:4});
-  update("F13", {text:"What frustrates you most about using glue?",
-    options:["Weak hold","Slow drying","Mess or stains","Dries in the pack","Other","Nothing"],random:4});
-  update("P04", {options:["Price","Bond strength","Long-lasting result","Drying time","Easy application","Clean finish"],random:6});
-  questions.splice(uses(answers) ? recap : 0, 0, ...storyQuestions(products,avatar));
+  const full = questionnaire(false,[]);
+  const original = (id,fields={})=>({...full.find(q=>q.id===id),...fields});
+  const drivers=["Works on the material","Strong hold","Easy to use","Price","Already available","Recommended to me","Other",unsure];
+  const tasks=["Art & craft","Repair","Model or project","Decorating","Assembly","Other"];
+  const personal = [
+    Q("L01","memory","What did you use glue for last time?",tasks),
+    Q("L09","memory","What inspired your art or craft project most?",
+      ["YouTube","Pinterest","Instagram","TV","Family","My own idea","Other"],{show:a=>a.L01==="Art & craft"}),
+    M("L02","memory","Which materials were you joining?",materials.filter(m=>m!==unsure)),
+    Q("L03","memory","Which glue did you mainly use?",[...products,"Hot glue","Loose glue","Other","Can’t remember"],{random:products.length}),
+    Q("L07","memory","Who chose the glue?",["Myself","Shopkeeper","Family","Others"]),
+    Q("L11","memory","Why was this glue chosen?",drivers,{random:6}),
+    Q("L12","memory","How did you get that glue?",["Bought in a shop","Bought online","Already had it","Someone else got it","Other",unsure]),
+    Q("L13","memory","What happened at the shop?",["Asked for it and got it","Took the seller’s advice","First choice unavailable","Chose from the shelf","Other",unsure],
+      {show:a=>a.L12==="Bought in a shop"}),
+    M("L08","memory","What else did you consider for that job?",["Rubber bands","Tape","Stapler","Sewing","Other","Nothing else"]),
+    Q("L05","memory","How did the job turn out?",["Still holding","Came apart later","Didn’t stick","Too soon to tell"])
+  ];
+  const experience = [
+    original("F02",uses(answers)?{show:a=>a.L03!=="Fevibond"}:{options:[past,never,unsure],hint:"Think back to before the past 12 months."}),
+    original("F09",{optionsFn:a=>aware(a)?original("F09").options:[...original("F09").options.slice(0,-2),"Used it without knowing the name","Other",unsure]}),
+    M("F03","fevibond","Which materials would you expect Fevibond to stick?",materials,informed),
+    original("F18"),original("F07"),original("F15"),
+    ...(uses(answers)?[original("F04"),original("F19")]:[]),
+    original("F10",{options:[...tasks,unsure],show:a=>tried(a)&&!["Yes","On its own","With another glue","Yes, as well"].includes(a.F19)}),
+    original("F12",{options:drivers,random:6}),
+    original("F05"),
+    original("F14",uses(answers)?{}:{options:["No further need","Switched methods","Poor results","Price","Couldn’t find it","Others handle the work","Other",unsure]}),
+    original("F06",{text:"Why haven’t you tried Fevibond?",options:["No need for it","Prefer another glue","Unsure how to use it","Couldn’t find it","Price","Other"]})
+  ];
+  questions=[
+    Q("R01","recall","Which glue brand comes to mind first?",["I remember a name","None comes to mind","Skip"]),
+    M("F01","aided","Which brands had you heard of before this survey?",[...brands,NONE],{random:brands.length}),
+    ...(uses(answers)?personal:[Q("U06","habits","Why haven’t you used glue in the past year?",
+      ["No need for it","Someone else did it","Used another method","Went to a professional","Replaced the item","Other"])]),
+    ...storyQuestions(products,avatar),
+    ...experience,
+    original("X04",{text:"What would make you try a new glue?",options:["Lower price","Free sample","See it work","Someone I trust suggests it","Other","Nothing"],random:4}),
+    ...(uses(answers)?[original("F13",{text:"What frustrates you most about using glue?",
+      options:["Weak hold","Slow drying","Mess or stains","Dries in the pack","Other","Nothing"],random:4})]:[]),
+    Q("W01","price","What’s the most you’d pay for a 20 ml tube of multipurpose glue?",["₹10","₹20","₹50","₹100","Another amount","Wouldn’t buy",unsure]),
+    original("P04",{text:"Build your ideal glue",options:Object.keys(formula),random:6,max:3})
+  ];
+  if(firstRecall!==undefined)s.answers.R01=firstRecall;
+  s.current = firstRecall===undefined?"R01":"F01";
   render();
 }
 function screens(list) {
@@ -118,7 +119,6 @@ function optionsFor(q) {
 
 function render() {
   const welcome = s.current === "welcome";
-  document.querySelector(".progress-wrap").hidden = welcome;
   if (welcome) {
     $("screen").innerHTML = `<div class="cover">${illustration("welcome")}</div>
       ${retail ? `<small>Shopkeeper interview</small><h1>Behind the counter</h1><p>Tell us what customers ask for and what you keep in stock. No customer names, please.</p>` : `<small>Everyday life · ${rebuilding?2:3} mini stories</small>
@@ -129,6 +129,7 @@ function render() {
     $("start").onclick = () => {
       if (rebuilding) {
         // Revisiting the glue-use question is still part of the same response.
+        firstRecall=undefined;
         shownGames.clear();
         return startOpening($("screen"), () => { s = fresh(); render(); }, continuePreview);
       }
@@ -144,20 +145,16 @@ function render() {
   let i = list.findIndex(q => q.id === s.current);
   if (i < 0) { i = 0; s.current = list[0].id; }
   const q = list[i], value = s.answers[q.id], shownAt = Date.now();
-  const chapters = {shoe:"Story 1 of 2 · Shoe repair",album:"Story 2 of 2 · Scrapbook",profile:"About you",memory:"Your last project",priorities:"Your shortlist",shop:"At the counter",switching:"Other choices",retail:"Shop insights",about:"Getting started", recall:"First thoughts", habits:"Your routine", aided:"Familiar names", fevibond:"Your experience", scenario:rebuilding?"Your two stories":"Three little stories", pack:"Recognition", close:"Last thoughts"};
-  // Fixed milestones keep branching from moving the progress bar backwards.
-  const steps = screens(questions);
-  const offset = rebuilding ? 4 : 0;
-  const pct = Math.round(100 * (steps.indexOf(q) + offset) / (steps.length + offset));
-  $("step-label").textContent = chapters[q.sec]; $("progress-label").textContent = pct + "%"; $("progress-fill").style.width = pct + "%";
-
   const keepTime = () => { s.ms[q.id] = (s.ms[q.id] || 0) + Date.now() - shownAt; };
   function advance(drafts, children) {
     if ([q,...children].some(item=>JSON.stringify(s.answers[item.id])!==JSON.stringify(drafts[item.id]))) {
+      if (rebuilding && ["L01","L09","L02","L03"].includes(q.id)) {
+        for(const item of questions) if(item.sec==="fevibond") delete s.answers[item.id];
+      }
       // A changed answer can change the meaning of later answers in this section.
       for (const later of questions.slice(questions.indexOf(q)+1)) {
         if (later.sec !== q.sec) break;
-        if (later.show || later.optionsFn) delete s.answers[later.id];
+        if ((rebuilding && q.sec==="memory") || later.show || later.optionsFn) delete s.answers[later.id];
       }
     }
     keepTime();
@@ -167,9 +164,11 @@ function render() {
     }
     // Remove answers from branches that no longer apply after a revision.
     for (const item of questions) {
-      if (item.show && !item.show(s.answers)) delete s.answers[item.id];
+      if (rebuilding && item.id==="F02" && s.answers.L03==="Fevibond") s.answers.F02=recent;
+      else if (item.show && !item.show(s.answers)) delete s.answers[item.id];
     }
-    if (q.id === "P04" && !drafts.P04.includes(s.answers.P05)) delete s.answers.P05;
+
+    if (!rebuilding && q.id==="P04" && !drafts.P04.includes(s.answers.P05)) delete s.answers.P05;
     const next = screens(visible()), j = next.findIndex(x => x.id === q.id) + 1;
     if (j < next.length) s.current = next[j].id; else s.done = true;
     const game = q.id==="S1p" ? "shoe" : q.id==="S2p" ? "photo" :
@@ -185,31 +184,37 @@ function render() {
     }
     sync(); render(); window.scrollTo(0, 0);
   }
-  if (rebuilding && q.id === "L01") {
-    return projectTiles($("screen"), value, () => {
-      document.querySelector(".progress-wrap").hidden = true;
-      returnToGlue();
-    }, choice => advance({L01:choice}, []));
-  }
-
   function previousTile() {
     keepTime();
-    if (!i) {
-      document.querySelector(".progress-wrap").hidden = true;
+    if (!i || (rebuilding && q.id==="F01")) {
       returnToGlue();
       return;
     }
     s.current = list[i-1].id;
     render();
   }
-  if (rebuilding && q.id==="F04") {
-    const confirmation=questions.find(item=>item.id==="F19");
-    return usageTiles($("screen"), [q,confirmation], s.answers, previousTile,
-      drafts=>advance(drafts,[confirmation]));
-  }
-  if (rebuilding && (q.storyTile || ["F13","S05","F06","F10","F12","F05","F14","F01","F02","F09","F03","F18","F07","F15","S04","X04","P04","P05","L09","L02","L03","L07","L08","L05"].includes(q.id))) {
-    return occasionTiles($("screen"), q, optionsFor(q), value, previousTile,
-      choice => advance({[q.id]:choice}, []));
+  if (rebuilding) {
+    const choose=choice=>advance({[q.id]:choice},[]);
+    const screen=$("screen");
+    const correctPack=()=>{ keepTime(); s.current="L03"; render(); };
+    if(q.id==="R01") return recallTiles(screen,previousTile,label=>{firstRecall=label;choose(label);});
+    if(q.id==="W01") return priceTiles(screen,q,value,previousTile,choose);
+    if(q.id==="P04") return blendTiles(screen,optionsFor(q),previousTile,choose);
+    if(q.id==="F04"){
+      const confirmation=questions.find(item=>item.id==="F19");
+      const pack=s.answers.L03;
+      const unknown=["Can’t remember","Other"].includes(pack);
+      const options=pack==="Fevibond"?["On its own","With another glue"]:
+        unknown?["Yes","No",unsure]:["No","Yes, as well",unsure];
+      const follow={...confirmation,options,text:pack==="Fevibond"?"Did you use Fevibond on its own for that project?":
+        unknown?confirmation.text:"Did you also use Fevibond on the project with "+pack+"?"};
+      return usageTiles(screen,[q,follow],s.answers,previousTile,
+        drafts=>advance(drafts,[confirmation]),correctPack);
+    }
+    const fields={...q};
+    if(q.id==="L11") fields.text=["Other","Can’t remember"].includes(s.answers.L03)?q.text:"Why was "+s.answers.L03+" chosen?";
+    if(q.id==="S1r"||q.id==="S2r") fields.context=()=> (q.id==="S1r"?"Shoe repair":"Scrapbook")+" · "+s.answers[q.id.slice(0,2)+"p"];
+    return occasionTiles(screen,fields,optionsFor(q),value,previousTile,choose);
   }
   const scene = q.type === "scene";
   const tiles = tiled(q);
@@ -289,7 +294,6 @@ function render() {
   if (canBack) $("back").onclick = () => {
     if(i===0){
       $("screen").oninput = $("screen").onchange = null;
-      document.querySelector(".progress-wrap").hidden = true;
       returnToGlue();
       return;
     }
@@ -312,8 +316,10 @@ function render() {
 }
 
 function thanks() {
+  if(rebuilding) return blendResult($("screen"),s.answers.P04,()=>{
+    s.done=false; s.current="P04"; render();
+  },()=>{s=fresh();render();});
   window.scrollTo(0, 0);
-  $("step-label").textContent = "Complete"; $("progress-label").textContent = "100%"; $("progress-fill").style.width = "100%";
   $("screen").onchange = null;
   $("screen").oninput = null;
   $("screen").innerHTML = `${retail ? "" : passport(s.answers) + `<small>${rebuilding?2:3} stories complete</small><h2>${profileTitle(s.answers)}</h2><p>Your top pick was <strong>${esc(s.answers.P05 || s.answers.P04[0])}</strong>.</p>`}<h1>Thanks for sharing!</h1><p class="note" id="status">Sending your response…</p><div class="actions"><button class="btn btn-secondary" id="retry">Retry sending</button><button class="btn btn-primary" id="new">New response</button></div>`;

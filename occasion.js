@@ -98,14 +98,14 @@ function occasionTiles(screen,q,options,value,back,choose) {
   let picked = many ? [...(value||[])] : value ? [value] : [];
   let pending = false;
   screen.oninput = screen.onchange = null;
-  const grid = ({F13:"frustrations",F06:"barriers",S05:"story-reasons",F10:"last-use",F12:"use-reasons",F05:"satisfaction",F14:"lapse",F09:"sources",F03:"samples expected",F18:"confidence",F07:"purchase",F15:"outlets",F01:"brands",S04:"recap",F02:"recency",X04:"trial",P04:"priorities",P05:"finalists",S1:"shoe-actions",S1p:"packs",S2p:"packs",S1alt:"methods",S2alt:"methods",L02:"samples",L03:"packs",L08:"alternatives",L05:"outcomes"})[q.id] || (q.storyTile ? "shoe-follow" : "people");
+  const grid = ({S1m:"methods",S2m:"methods",S1r:"story-reasons",S2r:"story-reasons",L01:"research",L09:"research",L11:"research",L12:"research",L13:"research",U06:"research",F13:"frustrations",F06:"barriers",F10:"last-use",F12:"use-reasons",F05:"satisfaction",F14:"lapse",F09:"sources",F03:"samples expected",F18:"confidence",F07:"purchase",F15:"outlets",F01:"brands",S04:"recap",F02:"recency",X04:"trial",P04:"priorities",P05:"finalists",S1:"shoe-actions",S1p:"packs",S2p:"packs",S1alt:"methods",S2alt:"methods",L02:"samples",L03:"packs",L08:"alternatives",L05:"outcomes"})[q.id] || (q.storyTile ? "shoe-follow" : "people");
   screen.innerHTML = `<div class="occasion">
     <button class="previous" id="back">← Back</button>
     <h2 id="prompt" tabindex="-1">${esc(q.text)}</h2>
-    ${q.id==="S05" ? `<p class="context">${s.answers.S04==="Repair"?"Shoe repair":"Scrapbook"} · ${esc(q.context(s.answers))}</p>` : ""}
+    ${q.context ? `<p class="context">${esc(q.context())}</p>` : ""}
     ${q.id==="F02"||q.max?`<p>${esc(q.hint)}</p>`:many?'<p>Tap all that apply.</p>':""}
     ${q.max?'<div id="coins" role="status"></div>':""}
-    ${q.id==="S1"?walkingScene(q.avatar):q.id==="S2p"?albumScene(q.avatar):""}
+    ${q.id==="S1"?walkingScene(q.avatar):q.id==="S2m"?albumScene(q.avatar):""}
     <div class="choices ${grid}">${options.map(label=>`
       <button class="pick" aria-label="${esc(label)}" aria-pressed="${picked.includes(label)}">
         ${q.id==="F01"?brandTile(label):tilePicture(label)}
@@ -156,7 +156,7 @@ function occasionTiles(screen,q,options,value,back,choose) {
 }
 
 // Commit both answers together so revisiting the project updates its follow-ups.
-function usageTiles(screen, groups, answers, back, submit) {
+function usageTiles(screen, groups, answers, back, submit,correctPack) {
   const drafts = {};
   const counts = ["1","2–3","4+"];
   screen.oninput = screen.onchange = null;
@@ -169,6 +169,7 @@ function usageTiles(screen, groups, answers, back, submit) {
           ${!index && counts[i] ? `<span class="count-icon" aria-hidden="true">${counts[i]}</span>` : tilePicture(label)}
           <span>${esc(label)}</span></button>`).join("")}
       </div>`).join("")}
+    <button class="previous" id="change-pack">Change my earlier glue choice</button>
     <div class="actions"><button id="next" class="btn btn-primary" disabled>Continue <span>→</span></button></div>
   </div>`;
   const next = $("next");
@@ -176,13 +177,14 @@ function usageTiles(screen, groups, answers, back, submit) {
     const q = groups[index];
     const buttons = grid.querySelectorAll(".pick");
     function select(label) {
-      drafts[q.id] = label;
+      drafts[q.id] = q.options.includes(label)?label:undefined;
       buttons.forEach((button,i)=>button.setAttribute("aria-pressed",q.options[i]===label));
       next.disabled = !groups.every(item=>drafts[item.id]);
     }
     buttons.forEach((button,i)=>button.onclick=()=>select(q.options[i]));
     select(answers[q.id]);
   });
+  $("change-pack").onclick = correctPack;
   $("back").onclick = back;
   next.onclick = ()=>submit(drafts);
   $("prompt").focus({preventScroll:true});

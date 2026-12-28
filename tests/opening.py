@@ -15,8 +15,8 @@ def play_game(page, game):
             page.touchscreen.tap(r['x']+r['width']*x,r['y']+r['height']*y)
             assert page.locator('#back').is_enabled()
             assert not page.locator('#glue-bead').get_attribute('d')
-        curve=page.locator('#toe-edge').evaluate("""edge=>Array.from({length:31},(_,i)=>{
-            const p=edge.getPointAtLength(edge.getTotalLength()*i/30).matrixTransform(edge.getScreenCTM());
+        curve=page.locator('#toe-edge').evaluate("""edge=>Array.from({length:16},(_,i)=>{
+            const p=edge.getPointAtLength(edge.getTotalLength()*i/15).matrixTransform(edge.getScreenCTM());
             return [p.x,p.y];
         })""")
         page.mouse.move(*curve[0])
@@ -35,7 +35,7 @@ with sync_playwright() as w:
         page=browser.new_page(viewport={'width':width,'height':height},has_touch=True,
                               reduced_motion='reduce' if width==320 else 'no-preference')
         page.set_default_timeout(20000)
-        page.goto("http://127.0.0.1:8080/")
+        page.goto(os.getenv("SURVEY_URL","http://127.0.0.1:8080/"))
         page.tap("#start")
         for group,n in [('gender',3),('age',8),('place',4)]:
             page.wait_for_selector('.'+group)
@@ -44,159 +44,77 @@ with sync_playwright() as w:
             assert buttons.count()==n
             if group=='gender': assert buttons.all_inner_texts()==['Male','Female','Prefer not to say']
             if group=='age': assert page.locator('.age svg').count()==8
-            if group=='place': assert buttons.last.inner_text()=='I work here'
+            if group=='place': assert buttons.last.inner_text()=='None of these'
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
             if width==390 and os.getenv("CAPTURE"):
                 page.screenshot(path='/workspace/'+group+'.png')
             buttons.nth((0 if width==320 else 2 if width==768 else 1) if group=="gender" else 1).tap()
+        page.tap("#next")
         page.wait_for_selector(".glue-scene")
         page.tap("#previous")
         page.tap("#previous")
         assert page.locator('.age [aria-pressed=true]').inner_text()=='13–17'
         page.locator(".age .pick").nth({320:0,390:5,768:7}[width]).tap()
         page.locator(".place .pick").last.tap()
-        page.locator(".glue .pick").first.tap()
-        page.wait_for_selector("#prompt")
-        assert page.evaluate('s.current==="L01" && s.answers.U01==="Yes"')
+        assert page.locator(".place [aria-pressed=true]").count()==1
+        page.locator(".place .pick").first.tap()
+        page.locator(".place .pick").nth(2).tap()
+        assert page.locator(".place [aria-pressed=true]").count()==2
+        page.tap("#next")
+        def wait(q):
+            page.wait_for_function('id=>s.current===id && !document.querySelector(".apply-game")',arg=q)
+            assert not page.locator('.dots,progress,.progress-track,[role=progressbar]').count()
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            assert not page.locator(".pick").filter(has_text='undefined').count()
+        def pick(q, label=None, multi=False):
+            wait(q)
+            tile=page.locator('.pick').first if label is None else page.get_by_role('button',name=label,exact=True)
+            tile.tap()
+            if multi: page.tap('#next')
+        page.locator(".glue .pick").nth(int(width==320)).tap()
+        wait('R01')
+        if width==390:
+            page.locator('.recall .pick').first.tap()
+            page.fill('#brand-name','Fevibond')
+            page.tap('#next')
+        else: page.locator('.recall .pick').nth(1).tap()
+        wait('F01')
         page.tap('#back')
-        page.locator(".glue .pick").last.tap()
-        page.wait_for_selector("#prompt")
-        assert page.evaluate('s.current==="S1" && s.answers.U01==="No"')
+        page.locator(".glue .pick").nth(int(width==320)).tap()
+        pick('F01','None of these' if width==320 else 'Fevibond',True)
         if width==320:
-            for idx in [0,1]:
-                page.locator('.shoe-actions .pick').nth(idx).tap()
-                page.wait_for_selector('.shoe-follow')
-                assert page.evaluate('s.current')==['S1why','S1new'][idx]
-                page.locator('.shoe-follow .pick').first.tap()
-                page.wait_for_selector('.album-film')
-                page.tap('#back')
-                page.tap('#back')
-            page.locator('.shoe-actions .pick').last.tap()
-            page.wait_for_selector('.packs')
-            assert page.locator('.packs img').count()==7
-            for idx in (-1,0):
-                page.locator('.packs .pick').nth(idx).tap()
-                if idx==-1: play_game(page,'shoe')
-                page.wait_for_selector('.methods')
-                assert page.evaluate('s.current==="S1alt"')
-                page.locator('.methods .pick').first.tap()
-                page.tap('#next')
-                page.wait_for_selector('.album-film')
-                if idx==-1:
-                    page.tap('#back')
-                    page.tap('#back')
-            assert page.evaluate('!s.answers.S1why && !s.answers.S1new')
-            page.locator('.packs .pick').last.tap()
-            play_game(page,'photo')
-            page.wait_for_selector('.methods')
-            assert page.locator('.methods .pick').count()==6
-            page.locator('.methods .pick').last.tap()
-            page.tap('#next')
-            assert page.evaluate('s.current==="F01" && s.answers.S2alt[0]==="Nothing else"')
-        if width!=320:
-            page.tap('#back')
-            page.locator(".glue .pick").first.tap()
-            page.wait_for_selector("#prompt")
-        if width!=320:
-            for pos,i in enumerate([0,2,1] if width==768 else [2,1,0]):
-                page.wait_for_selector('.projects')
-                assert page.locator('.projects .pick').count()==3
-                assert not page.locator('select').count()
-                if i==0 and width==390:
-                    page.wait_for_timeout(420)
-                    page.screenshot(path='/workspace/project.png')
-                page.locator('.projects .pick').nth(i).tap()
-                if i==0:
-                    page.wait_for_selector('.people')
-                    assert page.locator('.people .pick').count()==6
-                    page.locator('.people .pick').first.tap()
-                page.wait_for_selector('#next')
-                assert page.evaluate('s.current==="L02" && !("L06" in s.answers)')
-                if pos<2:
-                    page.tap('#back')
-                    if i==0: page.tap('#back')
-                    assert page.locator('.projects .pick').nth(i).get_attribute('aria-pressed')=='true'
-            assert page.evaluate('"L09" in s.answers') == (width==390)
-            samples=page.locator('.samples .pick')
-            assert samples.count()==9 and "Not sure" not in samples.all_inner_texts()
-            samples.first.tap()
-            samples.last.tap()
-            assert page.locator('.samples [aria-pressed=true]').count()==2
-            samples.first.tap()
-            samples.last.tap()
-            for idx in (0,1): samples.nth(idx).tap()
-            page.tap('#next')
-            assert page.evaluate("s.answers.L02.length===2")
-            assert page.locator('.packs .pick').count()==10
-            page.wait_for_function("[...document.querySelectorAll('.packs img')].filter(i=>i.naturalWidth>0).length===7")
-            order=page.locator('.packs .pick span').all_inner_texts()
-            assert order[-3:]==['Hot glue','Loose glue','Other']
-            assert set(order[:7])=={'Fevibond','Camel Paste','Araldite','Fevicol MR','Fevikwik','Loctite 495','Dendrite'}
-            page.locator('.packs .pick').first.tap()
-            play_game(page,'shoe' if width==768 else 'photo')
-            page.wait_for_selector('.people')
-            page.tap('#back')
-            assert order==page.locator('.packs .pick span').all_inner_texts()
-            page.locator('.packs .pick').last.tap()
-            page.wait_for_selector('.people')
-            page.locator('.people .pick').nth(1).tap()
-            page.wait_for_selector('#next')
-            assert page.evaluate('s.current==="L08" && s.answers.L07==="Shopkeeper"')
-            choices=page.locator('.alternatives .pick')
-            assert choices.count()==6
-            choices.first.tap()
-            choices.nth(2).tap()
-            page.tap('#next')
-            assert page.evaluate('s.current==="L05" && s.answers.L08.length===2')
-            assert page.locator('.outcomes .reaction').count()==4
-            page.tap('#back')
-            assert page.locator('.alternatives [aria-pressed=true]').count()==2
-            choices.last.tap()
-            assert page.locator('.alternatives [aria-pressed=true]').count()==1
-            choices.nth(1).tap()
-            page.tap('#next')
-            assert page.evaluate('s.answers.L08.join()==="Tape"')
-            page.locator('.outcomes .pick').first.tap()
-            page.wait_for_selector('#next')
-            assert page.evaluate('s.current==="F01" && s.answers.L05==="Still holding" && !("L04" in s.answers)')
-        brands=page.locator('.brands .pick')
-        assert brands.count()==8
-        brands.first.tap()
-        brands.last.tap()
-        assert page.locator('.brands [aria-pressed=true]').count()==1
-        if width!=320:
-            assert brands.first.inner_text().strip()==''
-            page.get_by_role('button',name='Fevibond',exact=True).tap()
-        page.tap('#next')
-        if width!=320:
-            page.locator('.shoe-actions .pick').last.tap()
-            page.wait_for_selector('.packs')
-            page.locator('.packs .pick').first.tap()
+            pick('U06')
+            pick('S1','Go to a cobbler')
+            pick('S1why')
+            pick('S2m','Tape')
+            pick('F02','Never')
+            assert page.evaluate('!shownGames.size')
+        else:
+            pick('L01','Art & craft' if width==390 else 'Repair')
+            if width==390: pick('L09','My own idea')
+            pick('L02',multi=True)
+            pick('L03','Fevibond' if width==390 else 'Dendrite')
+            play_game(page,'photo' if width==390 else 'shoe')
+            pick('L07')
+            pick('L11')
+            pick('L12','Bought in a shop' if width==390 else 'Already had it')
+            if width==390: pick('L13')
+            pick('L08','Nothing else',True)
+            pick('L05')
+            pick('S1','Try to fix it myself')
+            pick('S1m','Glue')
+            pick('S1p','Hot glue')
             if width==390: play_game(page,'shoe')
-            page.wait_for_selector('.methods')
-            page.locator('.methods .pick').first.tap()
-            page.tap('#next')
-            page.wait_for_selector('.album-film')
-            page.locator('.packs .pick').first.tap()
+            pick('S1r','Strong hold')
+            pick('S1alt','Nothing else',True)
+            pick('S2m','Glue')
+            pick('S2p','Fevicol MR')
             if width==768: play_game(page,'photo')
-            page.wait_for_selector('.methods')
-            page.locator('.methods .pick').nth(1).tap()
-            page.tap('#next')
-        assert page.evaluate('shownGames.size===2')
-        page.locator('.recap .pick').nth({390:0,768:1,320:2}[width]).tap()
-        page.wait_for_function('s.current!=="S04"')
-        if width!=320:
-            reasons=page.locator('.story-reasons .pick')
-            assert reasons.count()==6
-            assert ('Quick drying' if width==390 else 'Clean finish') in [tile.get_attribute('aria-label') for tile in reasons.all()]
-            reasons.first.tap()
-        if width==320:
-            assert page.locator('.recency .pick').count()==3
-            assert page.evaluate('questions.every(q=>!["F04","F19","X02","C01"].includes(q.id))')
-        page.locator('.recency .pick').nth({390:0,768:1,320:1}[width]).tap()
-        page.wait_for_function('s.current!=="F02"')
-        if width!=320:
-            page.locator('.sources .pick').first.tap()
+            pick('S2alt','Tape',True)
+            assert page.evaluate('shownGames.size===2')
+            if width==768: pick('F02','More than 12 months ago')
+            pick('F09')
+            wait('F03')
             materials=page.locator('.expected .pick')
             materials.first.tap()
             materials.last.tap()
@@ -205,58 +123,52 @@ with sync_playwright() as w:
             materials.nth(1).tap()
             page.tap('#next')
             assert page.evaluate('s.answers.F03.length===2')
-            page.locator('.confidence .pick').first.tap()
-            page.locator('.purchase .pick').first.tap()
-            page.wait_for_selector('.outlets')
+            pick('F18')
+            pick('F07','Yes')
+            wait('F15')
             if width==390:
-                page.locator('.outlets .pick').first.tap()
-                page.wait_for_function('s.current!=="F15"')
-                assert page.evaluate('!!s.answers.F15')
+                pick('F15')
+                wait('F04')
+                assert page.locator('.confirmation .pick').count()==2
+                page.locator('.frequency .pick').first.tap()
+                assert page.is_disabled('#next')
+                page.locator('.confirmation .pick').first.tap()
+                page.tap('#next')
+                wait('F05')
+                assert page.evaluate('s.answers.F04==="Once" && s.answers.F19==="On its own" && s.answers.F02===recent')
+                page.tap('#back')
+                assert page.locator('.usage [aria-pressed=true]').count()==2
+                page.tap('#next')
             else:
                 page.tap('#back')
-                page.locator('.purchase .pick').nth(1).tap()
-                page.wait_for_function('s.current!=="F07"')
-                assert page.evaluate('s.current!=="F15" && !s.answers.F15')
+                pick('F07','No')
+                pick('F10')
+                pick('F12')
+            pick('F05')
+            if width==768: pick('F14')
+        pick('X04')
+        if width!=320: pick('F13')
+        wait('W01')
+        assert page.locator('.note-art').count()==4
+        page.locator('.money .pick').nth(4 if width==390 else 2).tap()
         if width==390:
-            assert page.locator('.frequency .pick').count()==4
-            assert page.locator('.confirmation .pick').count()==3
-            page.locator('.frequency .pick').first.tap()
+            page.fill('#amount','0')
             assert page.is_disabled('#next')
-            page.locator('.confirmation .pick').first.tap()
-            page.tap('#next')
-            assert page.evaluate('s.answers.F04==="Once" && s.answers.F19==="Yes" && s.current==="F05"')
-            page.tap('#back')
-            assert page.locator('.usage [aria-pressed=true]').count()==2
-            page.tap('#next')
-        if width==768:
-            page.locator('.last-use .pick').first.tap()
-            page.locator('.use-reasons .pick').first.tap()
-        if width!=320:
-            page.locator('.satisfaction .pick').first.tap()
-            if width==768:
-                page.locator('.lapse .pick').first.tap()
-        page.locator('.trial .pick').first.tap()
-        page.wait_for_function('s.current!=="X04"')
-        if width!=320:
-            assert page.locator('.frustrations .pick').count()==6
-            page.locator('.frustrations .pick').first.tap()
-            page.wait_for_selector('.priorities')
-        picks=page.locator('.priorities .pick')
-        assert picks.count()==6
-        picks.first.tap()
-        if width!=320:
-            for i in [1,2,3]: picks.nth(i).tap()
-            assert picks.nth(3).get_attribute('aria-pressed')=='false'
-            picks.first.tap()
-            picks.nth(3).tap()
+            page.fill('#amount','35')
         page.tap('#next')
-        if width!=320:
-            assert page.locator('.finalists .pick').count()==3
-            page.locator('.finalists .pick').first.tap()
-            page.wait_for_function('s.done')
-        assert page.locator(".stamp").count()==2
-        assert page.evaluate('s.done && !s.answers.S3 && s.answers.S2p && s.answers.S1')
-        assert page.evaluate('questions.every(q=>q.sec!=="shop" && !["D03","D04","U05","F08","F11","C01","X02"].includes(q.id))')
+        wait('P04')
+        assert page.evaluate('s.answers.W01')==('₹35' if width==390 else '₹50')
+        picks=page.locator('.mix-options .pick')
+        assert picks.count()==6
+        colors=picks.evaluate_all("els=>els.map(el=>el.style.getPropertyValue('--tile'))")
+        for i in [0,1,0,2,3]: picks.nth(i).tap()
+        page.wait_for_selector('.reveal')
+        assert page.locator('.layer rect').evaluate_all("els=>els.map(el=>el.getAttribute('fill'))")==colors[1:4]
+        page.tap('#edit-mix')
+        picks.nth(2).tap()
+        picks.nth(5).tap()
+        page.wait_for_selector('.reveal')
+        assert page.evaluate('s.done && s.answers.P04.length===3')
         page.tap("#new")
         assert page.is_visible("#start")
         assert page.evaluate('!localStorage.length')

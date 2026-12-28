@@ -2,11 +2,11 @@
 :root{--ink:#182638;--green:#087361;--mint:#55d5b4;--paper:#fffaf0}
 body{margin:0;color:var(--ink);background:#f5efde radial-gradient(#ded7c4 .9px,transparent 1px) 0 0/16px 16px;font:16px/1.45 system-ui,sans-serif}
 main{width:min(94%,570px);margin:0 auto;padding:24px 4px}
-header,header b,.progress-meta,.actions,.btn{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header,header b,.actions,.btn{display:flex;align-items:center;justify-content:space-between;gap:10px}
 header{margin-bottom:20px}
 header b{font-size:21px;letter-spacing:-1px}
 i{font:900 32px/36px system-ui;background:#ffcb46;border:2px solid;border-radius:50%;width:40px;text-align:center}
-header span,.progress-meta{font-size:14px;font-weight:700}
+header span{font-size:14px;font-weight:700}
 .screen{background:var(--paper);border:2px solid;border-radius:24px;padding:clamp(16px,4vw,30px);box-shadow:4px 5px var(--ink)}
 .cover,.stage{border:2px solid;border-radius:16px;overflow:hidden;margin-bottom:20px;position:relative;background:var(--mint)}
 .art{display:block;width:100%;max-height:255px}
@@ -30,8 +30,6 @@ button,label{cursor:pointer;touch-action:manipulation}
 button:active{transform:translateY(2px);box-shadow:none}
 #start{width:100%}
 .actions{margin-top:18px}
-.progress-track{margin:7px 0 18px;background:white;border:2px solid;height:13px;border-radius:12px;overflow:hidden}
-#progress-fill{height:100%;background:var(--mint);transition:width .25s}
 .option-list,.product-grid{display:grid;gap:9px;margin-top:14px}
 .product-grid{grid-template-columns:repeat(2,1fr)}
 label{display:flex;align-items:center;gap:10px;background:white;padding:10px 12px;min-height:47px;border-radius:13px;border:1.5px solid #b5b8b5;font-weight:600;line-height:1.22}
@@ -58,7 +56,7 @@ img{width:100%;height:200px}
 .peel{animation:peel 1.25s ease-in-out}
 .pop{animation:pop 1.35s}
 }
-@media(prefers-reduced-motion:reduce){#replay{display:none}#progress-fill{transition:none}}
+@media(prefers-reduced-motion:reduce){#replay{display:none}}
 .counter{width:100%;height:96px;background:#c4efe4;border-radius:16px}
 .passport,#coins{display:flex;gap:12px;align-items:center;margin:0 0 18px}
 .stamp,#coins b{display:grid;place-items:center;border:2px dashed #878a89;border-radius:50%;color:#606b6a;width:40px;height:40px;font-weight:800}

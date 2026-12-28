@@ -47,7 +47,7 @@ function playApplication(screen, game, back, finish) {
     <small>Quick challenge</small><button id="skip-game" class="previous">Skip</button></div>
     <h2 id="prompt" tabindex="-1">${shoe?"Glue the loose toe edge!":"Stick the photo in place!"}</h2>
     <p>${shoe?"Trace the yellow curve around the toe.":"Tap or drag to apply glue to the back of the photo."} You have ${seconds} seconds from your first dab.</p>
-    <div class="game-clock"><div><b></b></div><strong>${seconds.toFixed(1)} s</strong></div>
+    <div class="game-clock"><strong>${seconds.toFixed(1)} s</strong></div>
     <div class="workbench">
       <div class="photo-card">
         <svg class="glue-pad" viewBox="0 0 400 300" tabindex="0" role="application" aria-label="${shoe?"Loose toe edge. Use left and right arrows along the edge":"Back of photo"}. Tap or drag to apply glue. With a keyboard use arrows to move, and press or hold Space to apply.">
@@ -81,7 +81,7 @@ function playApplication(screen, game, back, finish) {
     <div class="game-note" role="status">Ready when you are</div>
   </div>`;
   const root=screen.querySelector(".apply-game"), pad=root.querySelector(".glue-pad");
-  const bar=root.querySelector(".game-clock b"), clock=root.querySelector(".game-clock strong");
+  const clock=root.querySelector(".game-clock strong");
   const note=root.querySelector(".game-note"), skip=$("skip-game"), prev=$("back");
   const paths=[...pad.querySelectorAll(".trail path")];
   // Snap finger input to the same curve as the visible repair strip.
@@ -99,7 +99,7 @@ function playApplication(screen, game, back, finish) {
     if (!root.isConnected || done) return;
     const left=Math.max(0,end-performance.now());
     clock.textContent=(Math.ceil(left/100)/10).toFixed(1)+" s";
-    bar.style.transform="scaleX("+left/duration+")";
+
     if (left>0) return requestAnimationFrame(tick);
     done=true;
     lift();

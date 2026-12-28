@@ -1,29 +1,27 @@
-// Keep hypothetical choices separate from reported glue use.
+// Record the method before offering any brands.
 function storyQuestions(products,avatar) {
   const repair = "Try to fix it myself";
-  const route = (id, text, options, show, extra={}) =>
+  const route = (id,text,options,show=()=>true,extra={}) =>
     Q(id,id.startsWith("S2")?"album":"shoe",text,options,{show,storyTile:true,avatar,...extra});
+  const glue = (id,task)=>route(id+"p","Which glue would you try for "+task+"?",
+    [...products,"Hot glue","Loose glue","Other",unsure],a=>a[id+"m"]==="Glue",{random:products.length});
+  const reason = (id,attribute)=>route(id+"r","What matters most for this choice?",
+    ["Works on the material","Strong hold",attribute,"Easy to use","Price","Other"],
+    a=>!!a[id+"p"] && a[id+"p"]!==unsure && (id==="S1"||!a.S1r));
   return [
-    route("S1","Your shoe sole comes loose. What would you do?",
-      ["Go to a cobbler","Buy a new pair",repair],()=>true),
-    route("S1p","Which glue would you try?",
-      [...products,"Hot glue","Loose glue","Other"],a=>a.S1===repair,{random:products.length}),
-    route("S1alt","What else would you consider for the shoe?",
-      ["Sewing","Tape","Rubber bands","Stapler","Other","Nothing else"],a=>!!a.S1p,{type:"multi"}),
+    route("S1","Imagine your shoe sole comes loose. What would you do?",["Go to a cobbler","Buy a new pair",repair,"Leave it for now"]),
     route("S1why","Why wouldn’t you fix it yourself?",
-      ["I don’t know how","It might not hold","No time","No tools or glue","I’d rather leave it to a pro","Other"],
-      a=>a.S1==="Go to a cobbler"),
+      ["I don’t know how","It might not hold","No time","No tools or glue","I’d rather leave it to a pro","Other"],a=>a.S1==="Go to a cobbler"),
     route("S1new","Why buy a new pair instead of fixing these?",
-      ["Too worn out","It might not hold","Not worth the cost","No time","I wanted new shoes","Other"],
-      a=>a.S1==="Buy a new pair"),
-    route("S2p","Which glue would you try for the scrapbook photos?",
-      [...products,"Hot glue","Loose glue","Other"],()=>true,{random:products.length}),
-    route("S2alt","What else would you consider for the photos?",
-      ["Tape","Photo corners","Stapler","Paper clips","Other","Nothing else"],
-      a=>!!a.S2p,{type:"multi"})
+      ["Too worn out","It might not hold","Not worth the cost","No time","I wanted new shoes","Other"],a=>a.S1==="Buy a new pair"),
+    route("S1m","How would you fix the sole?",["Glue","Sewing","Tape","Other"],a=>a.S1===repair),
+    glue("S1","the sole"),reason("S1","Quick drying"),
+    route("S1alt","What else would you consider for the shoe?",["Sewing","Tape","Rubber bands","Stapler","Other","Nothing else"],a=>!!a.S1p,{type:"multi"}),
+    route("S2m","Imagine making a scrapbook. How would you attach the photos?",["Glue","Tape","Photo corners","Stapler","Paper clips","Other","I wouldn’t attach them"]),
+    glue("S2","the photos"),reason("S2","Clean finish"),
+    route("S2alt","What else would you consider for the photos?",["Tape","Photo corners","Stapler","Paper clips","Other","Nothing else"],a=>!!a.S2p,{type:"multi"})
   ];
 }
-
 Object.assign(occasionArt,{
   "Go to a cobbler":`<path fill="#ad633d" d="M13 43h24q7 19 38 19 13 0 13 16H13Z"/><path d="M13 84h75M38 50l-4 6m12 0-3 6"/>
     <g transform="rotate(31 55 25)"><rect x="51" y="18" width="10" height="37" rx="3" fill="#ffbc4f"/><path fill="#aabac6" d="M35 10h30l12 10H35Z"/></g>`,
