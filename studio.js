@@ -45,27 +45,18 @@ function recallTiles(screen,back,choose){
   $("brand-entry").onsubmit=e=>{e.preventDefault();if(input.value.trim())choose(input.value.trim());};
 }
 
-// These illustrated note buttons stay sharp even on high-density phone screens.
+// Display a front-only window on each original. All viewports share a 2.1:1 ratio.
+// Source width, height, crop left, crop top and crop width in image pixels.
+const noteFrames = {
+  10: [738,384,0,15,738],
+  20: [642,311,0,3,642],
+  50: [321,157,0,2,321],
+  100:[738,408,105,77,540]
+};
 function rupeeNote(amount) {
-  const petals=Array.from({length:12},(_,i)=>
-    `<ellipse rx="13" ry="34" transform="rotate(${i*15})"/>`).join("");
-  return `<svg class="note-art" viewBox="0 0 240 114" aria-hidden="true">
-    <rect width="240" height="114" fill="var(--paper-note)"/>
-    <path fill="currentColor" opacity=".14" d="M0 0h41v114H0zM222 0h18v114h-18z"/>
-    <g stroke="currentColor" fill="none">
-      <path d="M7 18q11 0 11-11h204q0 11 11 11v78q-11 0-11 11H18q0-11-11-11Z" stroke-width="2"/>
-      <rect x="11" y="11" width="218" height="92" rx="10" stroke-dasharray="2 3"/>
-      <g opacity=".35" transform="translate(49 53) scale(1.24)">${petals}</g>
-      <g opacity=".22" transform="translate(164 56) scale(1.85 1.16)">${petals}</g>
-    </g>
-    <g stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">
-      <path fill="var(--wash)" d="M17 104Q18 89 40 81L41 69H65L68 84Q85 90 90 104Z"/>
-      <path fill="var(--paper-note)" d="M37 57Q26 49 29 63Q30 70 37 71Q44 90 58 86Q73 84 74 60L73 46C76 15 34 16 35 45Z"/>
-      <path fill="none" d="M36 52L46 56M58 56Q61 54 64 56M60 60l3 7-5 1M48 70q8 8 18 2M40 83q8 14 29 20M34 86l10 17"/>
-      <g fill="#fff" fill-opacity=".6"><circle cx="51" cy="57" r="8"/><circle cx="71" cy="56" r="7"/></g>
-      <path d="M49 57h3m17-1h2M54 71l4-1 5 1" fill="none"/>
-    </g>
-    <text x="157" y="76" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="850" font-size="${amount===100?49:57}" letter-spacing="-2" fill="currentColor">₹${amount}</text>
+  const [width,height,left,top,cropWidth]=noteFrames[amount];
+  return `<svg class="note-art" viewBox="${left} ${top} ${cropWidth} ${cropWidth/2.1}" aria-hidden="true" overflow="hidden">
+    <image href="assets/notes/${amount}.jpeg" width="${width}" height="${height}"/>
   </svg>`;
 }
 

@@ -20,12 +20,8 @@
 .price-total{position:relative;display:flex;align-items:center;justify-content:center;margin:0 auto 24px;background:#d9f6eb;border:2px solid var(--ink);border-radius:16px;min-height:72px}
 .price-total output{font-size:clamp(35px,10vw,46px);line-height:1.25;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
 #clear-price{position:absolute;right:4px;width:44px;height:44px;background:none;border:0;font-size:28px}
-.occasion .money .pick{min-height:0;padding:0;overflow:hidden;border-radius:9px;background:var(--paper-note)}
+.occasion .money .pick{min-height:0;padding:0;overflow:hidden;border-radius:9px;background:white}
 .occasion .money .pick svg{display:block;width:100%;height:auto}
-.money .pick:nth-child(1){--paper-note:#ffd3ae;--wash:#efa679;color:#66321e}
-.money .pick:nth-child(2){--paper-note:#fff394;--wash:#dbc64b;color:#524611}
-.money .pick:nth-child(3){--paper-note:#a0eee4;--wash:#62c8c2;color:#104c52}
-.money .pick:nth-child(4){--paper-note:#d6c9ff;--wash:#a294e2;color:#392b73}
 .studio .mix{display:block;height:clamp(140px,24svh,236px);margin:0 auto 14px;overflow:visible}
 .studio .mix-options .pick{background:var(--tile);font-size:clamp(14px,3.8vw,18px);min-height:clamp(74px,11.5svh,106px);padding:7px 4px}
 .mix-options .reaction{font-size:clamp(30px,8vw,43px)}
