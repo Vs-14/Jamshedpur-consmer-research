@@ -3,9 +3,9 @@
 const NONE = "None of these", unsure = "Not sure";
 const BRANDS = ["Fevibond","Fevicol","Fevikwik","Dendrite","Araldite","Camlin","UHU","Loctite"];
 const SCENES = [
-  ["S1","Repair","The sole of your everyday shoe is coming loose. What would you do?",["Take it to a cobbler","Replace the shoes","Leave it for now"],["Fevibond","Dendrite","Fevikwik","Loctite","Local rubber adhesive"]],
+  ["S1","Repair","The sole of your everyday shoe is coming loose. What would you do?",["Take it to a cobbler","Replace the shoes","Stitch the sole"],["Fevibond","Dendrite","Fevikwik","Loctite","Local rubber adhesive"]],
   ["S2","Make","You’re making a model. How would you attach paper panels to cardboard?",["Use tape","Use staples","Fold or slot the pieces together"],["Fevibond","Fevicol","Camlin","UHU","Generic glue stick"]],
-  ["S3","Decorate","You’re decorating a storage box. How would you attach a fabric ribbon?",["Tie it around the box","Use double-sided tape","Decorate another way"],["Fevibond","Fevicol","Dendrite","UHU","Hot glue"]]
+  ["S3","Decorate","You’re decorating a storage box. How would you attach a fabric ribbon?",["Tie it around the box","Use double-sided tape","Staple the ribbon"],["Fevibond","Fevicol","Dendrite","UHU","Hot glue"]]
 ];
 const jobs=["Make a model or project","Art or craft","Decorate or customise","Build or assemble something","Repair something","Other",unsure];
 const materials=["Paper or cardboard","Wood or laminate","Leather or rexine","Fabric","Rubber","Plastic","Metal","Glass or ceramic","Other",unsure];

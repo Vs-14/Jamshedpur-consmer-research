@@ -7,19 +7,19 @@ function storyQuestions(products,avatar) {
     [...products,"Hot glue","Loose glue","Other",unsure],a=>a[id+"m"]==="Glue",{random:products.length});
   const reason = (id,attribute)=>route(id+"r","What matters most for this choice?",
     ["Works on the material","Strong hold",attribute,"Easy to use","Price","Other"],
-    a=>!!a[id+"p"] && a[id+"p"]!==unsure && (id==="S1"||!a.S1r));
+    a=>!!a[id+"p"] && (id==="S1"||!a.S1r));
   return [
-    route("S1","Imagine your shoe sole comes loose. What would you do?",["Go to a cobbler","Buy a new pair",repair,"Leave it for now"]),
+    route("S1","Imagine your shoe sole comes loose. What would you do?",["Go to a cobbler","Buy a new pair",repair]),
     route("S1why","Why wouldn’t you fix it yourself?",
       ["I don’t know how","It might not hold","No time","No tools or glue","I’d rather leave it to a pro","Other"],a=>a.S1==="Go to a cobbler"),
     route("S1new","Why buy a new pair instead of fixing these?",
       ["Too worn out","It might not hold","Not worth the cost","No time","I wanted new shoes","Other"],a=>a.S1==="Buy a new pair"),
-    route("S1m","How would you fix the sole?",["Glue","Sewing","Tape","Other"],a=>a.S1===repair),
+    route("S1m","How would you fix the sole?",["Glue","Sewing","Tape"],a=>a.S1===repair),
     glue("S1","the sole"),reason("S1","Quick drying"),
     route("S1alt","What else would you consider for the shoe?",["Sewing","Tape","Rubber bands","Stapler","Other","Nothing else"],a=>!!a.S1p,{type:"multi"}),
-    route("S2m","Imagine making a scrapbook. How would you attach the photos?",["Glue","Tape","Photo corners","Stapler","Paper clips","Other","I wouldn’t attach them"]),
+    route("S2m","Imagine making a scrapbook. How would you attach the photos?",["Glue","Tape","Photo corners","Stapler","Paper clips","Photo sleeves"]),
     glue("S2","the photos"),reason("S2","Clean finish"),
-    route("S2alt","What else would you consider for the photos?",["Tape","Photo corners","Stapler","Paper clips","Other","Nothing else"],a=>!!a.S2p,{type:"multi"})
+    route("S2alt","What else would you consider for the photos?",["Tape","Photo corners","Stapler","Paper clips","Photo sleeves","Nothing else"],a=>!!a.S2p,{type:"multi"})
   ];
 }
 Object.assign(occasionArt,{

@@ -5,9 +5,9 @@ Object.assign(reactions,{
   "Bought in a shop":"🏪","Bought online":"📱","Already had it":"🏠","Someone else got it":"🛍️",
   "Asked for it and got it":"🎯","Took the seller’s advice":"💬","First choice unavailable":"🚫","Chose from the shelf":"🛒",
   "Someone else did it":"👥","Used another method":"🧵","Went to a professional":"🧑‍🔧","Replaced the item":"🛍️",
-  "Leave it for now":"⏸️","I wouldn’t attach them":"🙅","Used it without knowing the name":"🤔",
+  "Photo sleeves":"🗂️","Used it without knowing the name":"🤔",
   "On its own":"☝️","With another glue":"✌️","Yes, as well":"✌️",
-  "I remember a name":"💡","None comes to mind":"🤔",Skip:"⏭️",
+  "I remember a name":"💡","None comes to mind":"🤔",
   "Another amount":"🪙","Wouldn’t buy":"🙅"
 });
 occasionArt.Glue='<path fill="#ffcc43" d="M40 36L48 6H52L60 36Z"/><rect x="31" y="31" width="38" height="12" rx="3" fill="#ff855a"/><rect x="20" y="43" width="60" height="51" rx="12" fill="ivory"/><path d="M50 52Q29 81 50 82Q71 81 50 52Z" fill="#7adeff"/>';
@@ -27,9 +27,9 @@ function prepare(screen,html,back) {
   window.scrollTo(0,0);
 }
 
-function recallTiles(screen,back,choose){
-  prepare(screen,`<h2 id="prompt" tabindex="-1">Which glue brand comes to mind first?</h2>
-    <div class="choices recall">${["I remember a name","None comes to mind","Skip"].map(label=>`<button class="pick" aria-pressed="false">${tilePicture(label)}<span>${label}</span></button>`).join("")}</div>
+function recallTiles(screen,q,back,choose){
+  prepare(screen,`<h2 id="prompt" tabindex="-1">${q.text}</h2>
+    <div class="choices recall">${q.options.map(label=>`<button class="pick" aria-pressed="false">${tilePicture(label)}<span>${label}</span></button>`).join("")}</div>
     <form id="brand-entry" hidden><label for="brand-name">Enter just the first brand you thought of</label>
     <input id="brand-name" type="text" maxlength="60" autocomplete="off" spellcheck="false" required>
     <div class="actions"><button class="btn btn-primary" id="next" disabled>Continue <span>→</span></button></div></form>`,back);
@@ -39,8 +39,7 @@ function recallTiles(screen,back,choose){
     buttons[0].setAttribute("aria-pressed",true);
     $("brand-entry").hidden=false;input.focus();
   };
-  buttons[1].onclick=()=>choose("None comes to mind");
-  buttons[2].onclick=()=>choose("Skip");
+  buttons[1].onclick=()=>choose(q.options[1]);
   input.oninput=()=>$("next").disabled=!input.value.trim();
   $("brand-entry").onsubmit=e=>{e.preventDefault();if(input.value.trim())choose(input.value.trim());};
 }

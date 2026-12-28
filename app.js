@@ -56,7 +56,7 @@ function continuePreview(answers, back, avatar) {
     original("F06",{text:"Why haven’t you tried Fevibond?",options:["No need for it","Prefer another glue","Unsure how to use it","Couldn’t find it","Price","Other"]})
   ];
   questions=[
-    Q("R01","recall","Which glue brand comes to mind first?",["I remember a name","None comes to mind","Skip"]),
+    Q("R01","recall","Which glue brand comes to mind first?",["I remember a name","None comes to mind"]),
     M("F01","aided","Which brands had you heard of before this survey?",[...brands,NONE],{random:brands.length}),
     ...(uses(answers)?personal:[Q("U06","habits","Why haven’t you used glue in the past year?",
       ["No need for it","Someone else did it","Used another method","Went to a professional","Replaced the item","Other"])]),
@@ -197,7 +197,7 @@ function render() {
     const choose=choice=>advance({[q.id]:choice},[]);
     const screen=$("screen");
     const correctPack=()=>{ keepTime(); s.current="L03"; render(); };
-    if(q.id==="R01") return recallTiles(screen,previousTile,label=>{firstRecall=label;choose(label);});
+    if(q.id==="R01") return recallTiles(screen,q,previousTile,label=>{firstRecall=label;choose(label);});
     if(q.id==="W01") return priceTiles(screen,q,value,choose);
     if(q.id==="P04") return blendTiles(screen,optionsFor(q),previousTile,choose);
     if(q.id==="F04"){
@@ -213,7 +213,14 @@ function render() {
     }
     const fields={...q};
     if(q.id==="L11") fields.text=["Other","Can’t remember"].includes(s.answers.L03)?q.text:"Why was "+s.answers.L03+" chosen?";
-    if(q.id==="S1r"||q.id==="S2r") fields.context=()=> (q.id==="S1r"?"Shoe repair":"Scrapbook")+" · "+s.answers[q.id.slice(0,2)+"p"];
+    if(q.id==="S1r"||q.id==="S2r"){
+      const task=q.id==="S1r"?"Shoe repair":"Scrapbook";
+      const pack=s.answers[q.id.slice(0,2)+"p"];
+      if(pack===unsure || pack==="Other"){
+        fields.text="What would matter most when choosing a glue?";
+        fields.context=()=>task;
+      } else fields.context=()=>task+" · "+pack;
+    }
     return occasionTiles(screen,fields,optionsFor(q),value,previousTile,choose);
   }
   const scene = q.type === "scene";

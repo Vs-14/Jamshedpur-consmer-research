@@ -60,3 +60,24 @@ for(const F01 of [['Fevibond'],['None of these']]){
  }
 }
 console.log("Story permutations, eligibility, purchase outcomes and brand routing passed");
+
+// Each shoe action has a useful follow-up. Uncertain shoppers still have priorities.
+const stories = vm.runInNewContext(
+  fs.readFileSync('survey.js','utf8')+'\n'+fs.readFileSync('shoe.js','utf8')+
+  '\nstoryQuestions(["Fevibond"],[])', {occasionArt:{},reactions:{}}
+);
+const story=id=>stories.find(q=>q.id===id);
+assert.deepEqual([...story('S1').options],['Go to a cobbler','Buy a new pair','Try to fix it myself']);
+assert.deepEqual([...story('S1m').options],['Glue','Sewing','Tape']);
+assert.deepEqual([...story('S2m').options],['Glue','Tape','Photo corners','Stapler','Paper clips','Photo sleeves']);
+for(const action of story('S1').options){
+  assert.equal(['S1why','S1new','S1m'].filter(id=>story(id).show({S1:action})).length,1);
+}
+for(const id of ['S1','S2']){
+  for(const method of story(id+'m').options)
+    assert.equal(story(id+'p').show({[id+'m']:method}),method==='Glue');
+  assert(story(id+'r').show({[id+'p']:'Not sure'}));
+  assert(story(id+'alt').show({[id+'p']:'Not sure'}));
+}
+assert(!story('S2r').show({S1r:'Price',S2p:'Not sure'}));
+console.log('Consumer story choices and follow-ups passed');

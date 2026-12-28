@@ -73,6 +73,7 @@ with sync_playwright() as w:
             if multi: page.tap('#next')
         page.locator(".glue .pick").nth(int(width==320)).tap()
         wait('R01')
+        assert page.locator('.recall .pick span:last-child').all_inner_texts()==['I remember a name','None comes to mind']
         if width==390:
             page.locator('.recall .pick').first.tap()
             page.fill('#brand-name','Fevibond')
@@ -84,8 +85,12 @@ with sync_playwright() as w:
         pick('F01','None of these' if width==320 else 'Fevibond',True)
         if width==320:
             pick('U06')
+            wait('S1')
+            assert page.locator('.shoe-actions .pick').all_inner_texts()==['Go to a cobbler','Buy a new pair','Try to fix it myself']
             pick('S1','Go to a cobbler')
             pick('S1why')
+            wait('S2m')
+            assert page.locator('.methods .pick').count()==6
             pick('S2m','Tape')
             pick('F02','Never')
             assert page.evaluate('!shownGames.size')
