@@ -1,0 +1,48 @@
+.game-clock{justify-content:center}
+.game-clock strong{background:#fff1c6;border:2px solid;border-radius:25px;padding:4px 15px}
+.occasion .packs .pick:nth-last-child(-n+2){grid-column:auto;flex-direction:column;justify-content:center}
+.occasion .packs .pick:nth-last-child(2){grid-column:span 2;flex-direction:row}
+.occasion .packs .pick:nth-last-child(2) svg{width:32px;height:32px}
+.occasion .packs .pick:nth-last-child(-n+2){min-height:60px}
+.occasion .packs .reaction{font-size:28px}
+.occasion .packs .pick:is(:last-child,:nth-last-child(2)){font-size:14px}
+.occasion .methods .pick:last-child:nth-child(odd),.occasion .research .pick:last-child:nth-child(odd){grid-column:1/-1;flex-direction:row;min-height:54px}
+.occasion .research .pick{font-size:clamp(14px,4vw,18px);min-height:clamp(79px,12svh,116px);text-wrap:balance;gap:5px;padding:7px}
+.occasion .research .reaction,.occasion .methods .reaction,.occasion .recall .reaction{font-size:clamp(32px,9vw,48px)}
+.occasion .research svg{width:50px}
+.occasion .confirmation .pick{overflow-wrap:anywhere;font-size:clamp(13px,3.4vw,17px)}
+.occasion #change-pack,.studio #edit-mix{margin:10px auto;text-decoration:underline;text-underline-offset:3px;color:#086456}
+.studio label{background:none;justify-content:center;border:none}
+.studio input{width:100%;height:48px;border:2px solid var(--ink);border-radius:12px;padding:8px 12px;font:inherit}
+.studio .recall .pick{font-size:17px}
+.price-total{position:relative;display:flex;align-items:center;justify-content:center;margin:0 auto 24px;background:#d9f6eb;border:2px solid var(--ink);border-radius:16px;min-height:72px}
+.price-total output{font-size:clamp(35px,10vw,46px);line-height:1.25;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+#clear-price{position:absolute;right:4px;width:44px;height:44px;background:none;border:0;font-size:28px}
+.occasion .money .pick{min-height:0;padding:0;overflow:hidden;border-radius:9px;background:white}
+.occasion .money .pick svg{display:block;width:100%;height:auto}
+.studio .mix{display:block;height:clamp(140px,24svh,236px);margin:0 auto 14px;overflow:visible}
+.studio .mix-options .pick{background:var(--tile);font-size:clamp(14px,3.8vw,18px);min-height:clamp(74px,11.5svh,106px);padding:7px 4px}
+.mix-options .reaction{font-size:clamp(30px,8vw,43px)}
+.studio #show-mix{margin:8px auto}
+.studio .reveal .mix{height:clamp(185px,30svh,285px)}
+.studio .reveal p{margin:10px auto;max-width:36ch;text-wrap:balance}
+.studio .reveal p:first-of-type{font-weight:750;font-size:1.12em}
+.studio h3{margin:10px auto}
+.studio .note{margin:0 auto 8px}
+@media(max-height:650px){
+ .studio .mix{height:130px;margin-bottom:5px}
+ .studio .mix-options .pick{min-height:62px;gap:3px}
+ .studio .mix-options .reaction{font-size:24px}
+ .studio .blender p{font-size:14px;margin-bottom:4px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .blender .pour{animation:fill-up .42s ease-out;transform-box:fill-box;transform-origin:bottom}
+ .blending{animation:blend-away .32s .59s ease-in forwards}
+ .reveal{animation:show-blend .55s ease-out}
+ .reveal .mix{animation:uncork .66s ease-out}
+ @keyframes fill-up{from{transform:scaleY(.01)}75%{transform:scaleY(1.04)}}
+ @keyframes blend-away{to{opacity:0;transform:scale(.94)}}
+ @keyframes show-blend{from{opacity:0;transform:translateY(15px)}}
+ @keyframes uncork{from{transform:scale(.65) rotate(-10deg)}65%{transform:scale(1.07) rotate(4deg)}}
+}
+.occasion .confirmation:has(>.pick:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}

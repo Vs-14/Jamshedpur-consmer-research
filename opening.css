@@ -1,0 +1,53 @@
+.opening{padding:clamp(15px,5vw,30px)}
+.stephead,.endline{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.previous{border:0;background:none;padding:0;min-height:44px;font-weight:700;font-size:15px}
+.opening h2{font-size:clamp(28px,7.6vw,39px);margin:18px 0 28px;text-align:center}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px;margin-bottom:8px}
+.pick{display:flex;position:relative;align-items:center;justify-content:center;flex-direction:column;gap:4px;min-height:clamp(125px,39vw,193px);padding:9px 7px 13px;border-radius:19px;background:var(--tile);box-shadow:0 4px var(--ink);font-size:clamp(16px,4.4vw,21px);font-weight:750;line-height:1.15;letter-spacing:-.03em}
+.pick svg{width:clamp(69px,21vw,112px)}
+.pick:nth-child(4n+1){--tile:#91e7cf}
+.pick:nth-child(4n+2){--tile:#ffda70}
+.pick:nth-child(4n+3){--tile:#d7c3ff}
+.pick:nth-child(4n){--tile:#ffc2a7}
+.gender .pick:last-child{grid-column:1/-1;min-height:62px;background:#fff;padding:14px}
+.place .pick:nth-child(3) span{max-width:10ch}
+.pick[aria-pressed=true],.pick:active{transform:translateY(3px);box-shadow:0 1px var(--ink),inset 0 0 0 3px var(--ink)}
+.pick[aria-pressed=true]:after{content:"✓";position:absolute;right:5px;top:5px;border-radius:100%;background:var(--ink);color:white;font-size:15px;line-height:22px;width:22px}
+.age{gap:13px 12px}
+.age .pick{--accent:#ffcc43;min-height:0;gap:2px;padding:6px 3px 8px;font-size:clamp(19px,5.3vw,25px);font-variant-numeric:tabular-nums;background:color-mix(in srgb,var(--tile) 63%,white)}
+.age .pick:nth-child(even){--accent:#fffaf0}
+.age .pick svg{width:clamp(54px,9.2svh,90px)}
+.age .pick[aria-pressed=true]{background:var(--tile)}
+.endline:not(:empty){margin-top:20px;font-weight:650;color:var(--green);font-size:15px}
+@media(prefers-reduced-motion:no-preference){
+ .pick{animation:arrive .25s ease-out;transition:transform .15s,box-shadow .15s}
+ .age .pick svg{animation:step-in .36s ease-out}
+ .pick[aria-pressed=true] svg{animation:bob .3s ease-out}
+ @keyframes arrive{from{opacity:0;transform:translateY(8px)}}
+ @keyframes step-in{0%{opacity:0;transform:translateX(-14px)}55%{transform:translate(-4px,-4px)}}
+ @keyframes bob{50%{transform:translateY(-5px) rotate(-8deg)}}
+}
+@media(max-height:690px){
+ main:has(.opening){padding-top:10px}
+ .opening h2{margin:8px 0 18px}
+ .age{row-gap:11px}.age .pick{padding:3px 2px 6px}.age .pick svg{width:clamp(41px,8svh,55px)}
+ .pick{min-height:125px}
+ .pick svg{width:70px}
+}
+.glue-scene{display:block;width:100%;border:2px solid;border-radius:18px;background:#bdeedc;--accent:#ffcc43;margin-bottom:22px}
+.glue .pick{min-height:70px;padding:10px;font-size:22px}
+.glue .pick:nth-child(2){--tile:#ffda70}
+.opening:has(.glue) h2{font-size:clamp(24px,6vw,32px)}
+.screen:has(.projects) #prompt{text-align:center;font-size:clamp(24px,6vw,32px);margin:4px 0 22px}
+.projects .examples{font-size:clamp(13px,3.3vw,16px);font-weight:500;letter-spacing:0;line-height:1.25;min-height:2.5em;max-width:17ch}
+.projects .pick svg{width:clamp(60px,11svh,94px)}
+@media(prefers-reduced-motion:no-preference){
+ .projects .brush{transform-origin:40px 80px;animation:paint 1.25s ease-in-out 2}
+ .projects .patch{animation:attach 1.25s ease-in-out 2}
+ .projects .dot{animation:hop 1.25s ease-in-out 2}
+ .projects .dot:nth-of-type(2){animation-delay:.12s}
+ .projects .dot:nth-of-type(3){animation-delay:.24s}
+ @keyframes paint{35%{transform:translateX(11px) rotate(-19deg)}70%{transform:translateX(-7px) rotate(9deg)}}
+ @keyframes attach{30%{transform:translateY(-10px)}60%{transform:translateY(2px)}}
+ @keyframes hop{30%{transform:translateY(-8px)}60%{transform:translateY(0)}}
+}

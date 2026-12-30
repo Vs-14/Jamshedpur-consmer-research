@@ -1,29 +1,31 @@
-# Everyday Fixes: Fevibond study (v4)
+# Fevibond survey
 
-## Setup
-1. Replace `app.js`. Keep your `index.html` and `styles.css`.
-2. Paste `Code.gs` into Apps Script, set the Sheet ID, deploy as a new web app version (access: Anyone).
-3. Put the web app URL in `CONFIG.SHEETS_ENDPOINT`.
-4. Add `assets/products/fevibond.jpg`, or the pack question (K01) is skipped.
-5. Test on a phone and confirm the screen says "submitted" and a row appears in `Data_v4`.
+[Consumer survey](https://vs-14.github.io/Jamshedpur-consmer-research/) · [Retailer interview](https://vs-14.github.io/Jamshedpur-consmer-research/?role=retailer)
 
-## Measures and terms
-| Measure | Source | Definition / base |
-|---|---|---|
-| Top-of-mind awareness | R01 | Fevibond named first, unaided; all respondents |
-| Unaided (spontaneous) awareness | R01 + R02 | Named without prompting; all respondents |
-| Aided awareness | F01 | Selected from list; measured after scenarios showed brand names |
-| Brand used most often | U04 | Category users |
-| Stated choice by usage occasion | S1–S3 | Not actual purchase |
-| Application association | F03 | Aided-aware |
-| Trial (ever used) | F02 | Aided-aware |
-| Past-12-month (current) / lapsed user | F02 | Aided-aware |
-| Repeat usage (2+ times in 12 months) | F04 | Current users |
-| Ever purchased | F07 | Aided-aware |
-| Consideration (top two boxes) | F08 | Aided-aware |
-| Pack recognition | K01 | Branded pack, so not proof of unaided knowledge |
+This English survey explores how people in Jamshedpur choose and use glue. It asks about brand recall before showing logos, then covers shoe repair, scrapbooking, willingness to pay for 50 ml and three priorities for an ideal glue.
 
-Code R01, R02 and U04 by hand, merging spellings (Favibond, फेविबॉन्ड).
+The retailer interview covers demand, stockouts and the last customer visit.
 
-## A/B test
-Only S1–S3 differ: A is a text list, B is a picture with tap tiles. Compare choices (S1–S3), reasons, `ms_json` time and drop-off (`lastQuestion` where `status` is partial). Questions after the scenarios may carry over the effect.
+**Live collection.** Both links send partial and complete answers to the configured Apps Script. Use [consumer practice](https://vs-14.github.io/Jamshedpur-consmer-research/?test) or [retailer practice](https://vs-14.github.io/Jamshedpur-consmer-research/?role=retailer&test) to rehearse without sending answers. The earlier pilot is also offline.
+
+Consumers should open the link on their own phone and return in the same browser. Drafts stay in browser storage. A confirmed response blocks another submission in that browser profile. Private windows, clearing site data and different browsers can defeat this check. Retailers have a separate **New response** action after confirmation. Games send no play data.
+
+[Code.gs](Code.gs) mirrors the supplied bound script. GitHub Pages deploys the frontend only. Keep the existing Apps Script deployment and the Consumers and Retailers headers. A browser’s completion flag is independent of deleting rows in Sheets.
+
+## Run and test
+
+From the repository root, run `python -m http.server 8080` and open [localhost:8080](http://localhost:8080/).
+
+In a second terminal, run the checks with Node.js, Python Playwright and Chromium at `/usr/bin/chromium`.
+
+```sh
+node tests/rules.js
+python tests/opening.py
+python tests/resume.py
+```
+
+## Research and earlier pilot
+
+[Research plan](RESEARCH.md) · [Field checklist](PILOT.md) · [Earlier consumer pilot](https://vs-14.github.io/Jamshedpur-consmer-research/?preview=full) · [Earlier pilot guide](https://vs-14.github.io/Jamshedpur-consmer-research/paths.html)
+
+Rebuild the guide with `python guide/build.py` after changing `survey.js`, `art.js` or `guide/template.html`. Check the earlier pilot and guide with `python tests/mobile.py` and `python tests/paths.py`.

@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Survey paths</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ef;color:#192e38;font:16px/1.5 system-ui,sans-serif}
+header,main,nav{max-width:1120px;margin:auto;padding:20px 24px}
+header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{font-weight:850;font-size:19px;letter-spacing:-.6px}header b{background:#ffca46;border-radius:50%;padding:4px 9px;margin-right:6px}
+small,.tag{font-size:12px;font-weight:750;letter-spacing:1.1px;text-transform:uppercase;color:#45606a}
+nav{position:sticky;top:0;background:#f6f5ef;z-index:4;justify-content:start;padding-block:8px;border-bottom:1px solid #d5d9d4}
+button,select,input{font:inherit;color:inherit;border:1px solid #bdc9c7;background:white;border-radius:10px;padding:10px 13px;max-width:100%;min-height:44px}
+button,select,summary{cursor:pointer;font-weight:650}button:hover,summary:hover{color:#046450;background:#dcf7ed}
+.active,.dark{background:#173942;color:white;border-color:#173942}
+h1,h2,h3,p{margin:0 0 12px}h1{font-size:clamp(32px,5vw,54px);letter-spacing:-.05em;line-height:1.08}h2{font-size:24px;letter-spacing:-.6px;margin-top:25px}h3{font-size:18px;line-height:1.25}
+p{max-width:70ch;color:#435961}.hero{background:#c5efe0;padding:26px;border-radius:20px;display:flex;align-items:center;gap:10px}.hero svg{width:28%;flex:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:16px}
+.card,details,.panel{border-radius:17px;background:white;border:1px solid #d5dcd6;padding:18px}
+.card{display:flex;flex-direction:column;align-items:stretch;text-align:left;gap:10px;font-weight:400;box-shadow:0 3px #dfe3dd}
+.card strong{font-size:20px;letter-spacing:-.6px}.card span{font-size:15px}.card .row{margin-top:auto}.badge{border-radius:9px;background:#f9edc9;padding:5px 9px;font-weight:750}
+.bar{display:flex;height:10px;gap:3px;margin-top:auto}.bar i{border-radius:3px}
+.key{display:flex;gap:14px;flex-wrap:wrap;margin:12px 0 18px;font-size:14px}.key i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px}
+.panel{margin:14px 0}.panel p:last-child{margin-bottom:0}
+details{margin:10px 0;padding:0;scroll-margin-top:84px}summary{padding:15px;border-radius:16px}summary span{float:right;color:#43655f;font-size:14px}
+.frames{padding:10px;align-items:start;background:#e7ebe7;border-radius:0 0 16px 16px}
+.frame{background:#fffcf3;border:1.5px solid #20343d;border-radius:19px;padding:15px;scroll-margin-top:85px;min-width:0}
+.frame h3{margin:14px 0}.frame p,.reason,.note{font-size:14px}.reason{border-left:3px solid #e5b44b;padding:5px 10px;background:#fff2cc;margin:10px 0}
+.answers{display:grid;gap:6px}.tiles{grid-template-columns:repeat(2,1fr)}.answers button{font-size:14px;text-align:left;line-height:1.25;padding:9px;font-weight:550;overflow-wrap:anywhere}
+.answers .picked{background:#c5efe0;color:#034c42;border:2px solid #087768;font-weight:720}.answers .picked:before{content:"✓ "}
+.passport{display:flex}.stamp{width:33%}.frame svg{max-width:100%;max-height:148px;border-radius:10px;background:#bcefe1}.S1{background:#ffda76!important}.S3{background:#d9c3ff!important}
+.ribbon{transform-origin:88px 112px;transform:rotate(12deg)}.sole{transform-origin:110px 139px;transform:rotate(13deg)}
+.action{margin-top:14px;display:flex;justify-content:space-between;font-weight:bold;background:#ffcf53;padding:9px;border-radius:9px;font-size:14px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pair>*{min-width:0}.pair select,select.wide{width:100%}
+.line{padding:13px 0;border-bottom:1px solid #dce4de}.line:last-child{border:0}
+.yes,.no{background:#d7f6e9;color:#075944;padding:8px;border-radius:7px;font-size:14px;overflow-wrap:anywhere}.no{background:#eeefed;color:#52606a}
+.line .pair{margin-top:8px}.floating{position:sticky;top:62px;background:#fff;z-index:2;padding:10px;border-bottom:2px solid #dce4de}
+footer{text-align:center;margin:35px 0;color:#546971;font-size:14px}
+@media(max-width:630px){header,main{padding:14px}nav{padding-inline:9px;gap:4px}nav button{flex:1;font-size:13px;padding:6px}header small{font-size:10px}.hero{padding:18px}.hero svg{display:none}.panel{padding:12px}.pair select{font-size:14px;padding:6px}.floating{top:59px}.frames{padding:6px}.frame{padding:12px}summary{font-size:15px}.row{gap:6px}}
+@media print{nav,header,.tools,footer{display:none}.frame,.card,.line{break-inside:avoid}.floating{position:static}.grid{grid-template-columns:1fr 1fr}*{print-color-adjust:exact}}
+</style>
+<header><div><b>✳</b> Survey paths</div><small>Fevibond · V7</small></header>
+<nav id="nav"></nav><main id="view"></main>
+<footer>Illustrative personas · No survey responses are saved or submitted</footer>
+<script>
+const rebuilding=false;
+// One source for the field survey and the wireframe guide.
+// Candidate labels only. Validate local ranges before interviewing.
+const NONE = "None of these", unsure = "Not sure";
+const BRANDS = ["Fevibond","Fevicol","Fevikwik","Dendrite","Araldite","Camlin","UHU","Loctite"];
+const SCENES = [
+  ["S1","Repair","The sole of your everyday shoe is coming loose. What would you do?",["Take it to a cobbler","Replace the shoes","Stitch the sole"],["Fevibond","Dendrite","Fevikwik","Loctite","Local rubber adhesive"]],
+  ["S2","Make","You’re making a model. How would you attach paper panels to cardboard?",["Use tape","Use staples","Fold or slot the pieces together"],["Fevibond","Fevicol","Camlin","UHU","Generic glue stick"]],
+  ["S3","Decorate","You’re decorating a storage box. How would you attach a fabric ribbon?",["Tie it around the box","Use double-sided tape","Staple the ribbon"],["Fevibond","Fevicol","Dendrite","UHU","Hot glue"]]
+];
+const jobs=["Make a model or project","Art or craft","Decorate or customise","Build or assemble something","Repair something","Other",unsure];
+const materials=["Paper or cardboard","Wood or laminate","Leather or rexine","Fabric","Rubber","Plastic","Metal","Glass or ceramic","Other",unsure];
+const reasons=["Works on the material","Strong hold","Clean finish","Quick drying","Easy to use","Price","Availability","Recommended to me","Familiar product","Someone else chose","Other",unsure];
+const outlets=["Stationery shop","Hardware shop","Craft shop","General store","Supermarket","Online","Other",unsure];
+const uses=a=>a.U01==="Yes";
+const aware=a=>a.F01?.includes("Fevibond");
+const recent="In the past 12 months",past="More than 12 months ago",never="Never";
+const tried=a=>[recent,past].includes(a.F02);
+const known=a=>aware(a)||tried(a);
+const attempted=a=>["For that project","For another occasion","Yes"].includes(a.B01);
+const storeVisit=a=>attempted(a)&&outlets.slice(0,5).includes(a.B02);
+const bought=a=>["Bought the planned brand","Bought another brand","Bought glue"].includes(a.B09);
+const advice=a=>["Confirmed my choice","Changed my choice","Chose for me","Suggested something I declined"].includes(a.B07);
+const tileIds="F09 L01 L02 P04 P05 B02 F01 F10 X04 T02 T07 T11".split(" ");
+const tiled=q=>q.sec==="retail"||q.type==="scene"||q.shelf||tileIds.includes(q.id);
+const multi={hint:"Choose all that apply."};
+const Q=(id,sec,text,options,extra={})=>({id,sec,text,options,type:options?"single":"text",optional:!options,...extra});
+const M=(id,sec,text,options,extra={})=>Q(id,sec,text,options,{type:"multi",...multi,...extra});
+const when=(gate,show)=>({gate,show});
+const project=when("U01 · Used glue in the past year",uses);
+const trip=when("B01 · Tried to buy glue",attempted);
+const purchase=when("B09 · Bought glue",bought);
+const user=when("F02 · Has used Fevibond",tried);
+const informed=when("F01 or F02 · Recognised or used Fevibond",known);
+const stock=a=>["In stock","Temporarily out"].includes(a.T02);
+const requested=a=>["1–5","6–15","16 or more"].includes(a.T04);
+const retailBrands=["Fevibond","Fevicol","Fevikwik","Dendrite","Araldite","Camel","Loctite"];
+const retailGlues=[...retailBrands,"Hot glue","Loose glue","Other",unsure];
+const retailAlternatives=["Tape","Stapler","Sewing","Rubber bands","Other",unsure];
+const retailTasks=["Art & craft","Repair","Model or project","Decorating","Assembly","Other",unsure];
+const unavailableActions=["Bought a different glue","Bought a non-glue option","Tried another shop","Waited for stock","Left without buying"];
+const retailerQuestions=[
+ Q("T01","retail","What kind of shop do you work in?",[...outlets.slice(0,5),"Other"]),
+ Q("T02","retail","Do you have Fevibond in stock today?",["In stock","Temporarily out","Stopped stocking","Never stocked",unsure]),
+ Q("T03","retail","What’s the main reason you don’t stock Fevibond?",["Low demand","Low margin","Supply problems","No shelf space","Unfamiliar with it","Other",unsure],when("T02 · Stopped or never stocked",a=>["Stopped stocking","Never stocked"].includes(a.T02))),
+ Q("T06","retail","How often did you run out of Fevibond in the last 30 days?",["Never","Once","More than once",unsure],when("T02 · Normally stocked",stock)),
+ Q("T04","retail","How many customers asked for Fevibond by name in the last 30 days?",["None","1–5","6–15","16 or more",unsure]),
+ M("T05","retail","What did those customers need Fevibond for?",retailTasks,when("T04 · At least one request",requested)),
+ Q("T09","retail","When Fevibond was unavailable in the last 30 days, what did customers usually do?",
+   [...unavailableActions,"All requests filled",unsure],{
+     ...when("T04 and T06 · Requests and possible stock gap",a=>requested(a)&&!(a.T02==="In stock"&&a.T06==="Never")),
+     optionsFn:a=>a.T02==="Never stocked"?[...unavailableActions,unsure]:[...unavailableActions,"All requests filled",unsure]
+   }),
+ Q("T16","retail","Which glue did they usually buy instead?",retailGlues.filter(x=>x!=="Fevibond"),when("T09 · Switched glue",a=>a.T09==="Bought a different glue")),
+ Q("T07","retail","What did your last glue customer need it for?",[...retailTasks,"No glue customers in 30 days"],{
+   optionsFn:a=>requested(a)?retailTasks:[...retailTasks,"No glue customers in 30 days"]
+ }),
+ Q("T11","retail","What did that customer ask for?",["A specific brand","A type of glue","Help choosing",unsure],when("T07 · Recalls a customer",a=>!!a.T07&&a.T07!=="No glue customers in 30 days")),
+ Q("T12","retail","Which brand did they ask for?",[...retailBrands,"Other",unsure],{...when("T11 · Specific brand requested",a=>a.T11==="A specific brand"),optionsFn:a=>[...retailBrands.filter(b=>b!=="Fevibond"||a.T04!=="None"),"Other",unsure]}),
+ Q("T13","retail","What did you recommend to them?",[...retailGlues.slice(0,-1),"A non-glue option","No advice",unsure],when("T11 · Customer recalled",a=>!!a.T11)),
+ Q("T08","retail","Why did you recommend it?",["Works on the material","Customer budget","In stock","Higher margin","Customer feedback","Habit","Other",unsure],when("T13 · Recommendation given",a=>!!a.T13&&!["No advice",unsure].includes(a.T13))),
+ Q("T14","retail","What did that customer do?",["Bought glue","Bought a non-glue option","Left without buying",unsure],when("T11 · Customer recalled",a=>!!a.T11)),
+ Q("T15","retail","What did they buy?",retailGlues,{...when("T14 · Made a purchase",a=>a.T14?.startsWith("Bought")),optionsFn:a=>a.T14==="Bought glue"?retailGlues.filter(b=>b!=="Fevibond"||a.T02!=="Never stocked"):retailAlternatives}),
+ Q("T10","retail","What would help you sell more Fevibond?",["More customer demand","Reliable supply","Higher margin","Smaller packs","Counter display","Product demo","Other","Nothing"])
+];
+function storyChoice(a){
+ const id={"Repair":"S1","Arts and crafts":"S2","Shoe sole":"S1","Scrapbook":"S2","Paper model":"S2","Decorating a box":"S3"}[a.S04];
+ return id && (a[id+"p"]||a[id]);
+}
+function questionnaire(retail,order=SCENES.map(x=>x[0])){
+ if(retail)return retailerQuestions;
+ return [
+ Q("D00","about","What connects you to Jamshedpur?",["I live here","I study here","I live and study here","I work here only","Visiting or other"]),
+ Q("D01","about","Which age group do you belong to?",["Below 13","13–17","18–24","25–34","35–44","45–54","55–64","65 and above"]),
+ Q("R01","recall","When you think of glue or adhesives, which one brand comes to mind first?",null,{hint:"Leave blank if none comes to mind."}),
+ Q("R02","recall","What other adhesive brands come to mind?",null,when("R01 · Named a first brand",a=>!!a.R01)),
+ Q("U01","habits","Have you personally used glue in the past 12 months?",["Yes","No",unsure]),
+ Q("U05","habits","How did you handle the last job that might have needed glue?",["Used tape or fasteners","Asked someone else","Replaced the item","Left it undone","No such job","Other",unsure],when("U01 · No confirmed recent use",a=>!uses(a))),
+ Q("L01","memory","The last time you used glue, what were you trying to do?",jobs,project),
+ Q("L06","memory","What were you working on?",["Footwear","Bag or accessory","Furniture","Home décor","Model or display","Stationery or gift","Other household item","Other",unsure],project),
+ M("L02","memory","Which materials were you joining?",materials,project),
+ Q("L03","memory","Which glue did you actually use?",null,{...project,hint:"Name the brand or type, including loose glue. Skip if you don’t remember."}),
+ Q("L07","memory","Who chose the glue for that job?",["I did","We chose together","Family or friend","Employer or teacher","Shopkeeper","Someone else",unsure],project),
+ Q("L08","memory","What else did you seriously consider for the same job?",null,{...when("L07 · Involved in choosing",a=>["I did","We chose together"].includes(a.L07)),hint:"A product or another method. Type “none” if there was no alternative."}),
+ Q("L04","memory","What was the biggest reason for choosing that glue?",reasons,{...project,random:9}),
+ Q("L05","memory","How did the job turn out?",["Still holding","Came apart later","Didn’t stick","Too soon to tell",unsure],project),
+ Q("B01","shop","In the past year, did you personally try to buy glue, even if you left without it?",null,{optional:false,type:"single",optionsFn:a=>uses(a)?["For that project","For another occasion","No",unsure]:["Yes","No",unsure],hint:"Think about that project first. Otherwise use your most recent attempt."}),
+ Q("B02","shop","Where did you try to buy it?",outlets,trip),
+ Q("B00","shop","Did you have a brand in mind before you looked?",["Yes","No",unsure],trip),
+ Q("B06","shop","Which brand did you want?",null,when("B00 · Had a brand in mind",a=>a.B00==="Yes")),
+ Q("B05","shop","Was that brand available?",["Yes","No",unsure],when("B00 · Had a brand in mind",a=>a.B00==="Yes")),
+ Q("B07","shop","What part did the shopkeeper play?",null,{...when("B02 · Physical shop",storeVisit),type:"single",optional:false,optionsFn:a=>["No advice",...(a.B00==="No"?[]:["Confirmed my choice","Changed my choice"]),"Chose for me","Suggested something I declined",unsure]}),
+ Q("B08","shop","Which brand did the shopkeeper suggest?",null,when("B07 · Advice recalled",advice)),
+ Q("B09","shop","What happened on that visit?",null,{...trip,type:"single",optional:false,optionsFn:a=>[...(a.B05==="Yes"||a.B05===unsure?["Bought the planned brand"]:[]),...(a.B00!=="Yes"?["Bought glue"]:["Bought another brand"]),"Bought a different solution","Left without buying",unsure]}),
+ Q("B03","shop","What did you actually buy?",null,when("B09 · Product name needed for this purchase",a=>["Bought another brand","Bought glue","Bought a different solution"].includes(a.B09)||(a.B09==="Bought the planned brand"&&!a.B06))),
+ Q("B10","shop","What most influenced that decision?",["First choice unavailable","Advice","Price","Pack size","Material fit","Quality concerns","No suitable product","Other",unsure],when("B09 · Switched or did not buy glue",a=>["Bought another brand","Bought a different solution","Left without buying"].includes(a.B09))),
+ Q("B04","shop","How much did one pack cost?",["Under ₹20","₹20–49","₹50–99","₹100–199","₹200 or more",unsure],purchase),
+ Q("B11","shop","What size was that pack?",null,{...purchase,hint:"Include the unit, such as g or ml. Skip if unsure."}),
+ M("F01","aided","Which brands had you heard of before this survey?",[...BRANDS,NONE],{random:BRANDS.length}),
+ ...order.flatMap((id,index)=>{
+   const [,title,text,methods,products]=SCENES.find(row=>row[0]===id);
+   const story={story:id,caption:'Story '+(index+1)+' of 3 · '+title};
+   return [
+    Q(id,"scenario",text,["Use glue",...methods,"Ask someone for help","Other",unsure],{...story,type:"scene",random:4}),
+    Q(id+"p","scenario","Which would you reach for?",[...products,"Whatever is at home","Ask the seller",unsure],{...story,shelf:true,random:products.length,...when(id+" · Chose glue",a=>a[id]==="Use glue")}),
+    Q(id+"s","scenario","Imagine your choice is out of stock. What would you do?",["Try another brand","Go to another shop","Ask the seller","Wait","Use a different method","Drop the idea",unsure],{...story,from:id+"p",...when(id+"p · First specific product chosen across the stories",a=>products.includes(a[id+"p"])&&!order.slice(0,index).some(prev=>SCENES.find(row=>row[0]===prev)[4].includes(a[prev+"p"])))})
+   ];
+ }),
+ Q("S04","scenario","Which of these have you done most recently in real life?",["Shoe sole","Paper model","Decorating a box","None of them",unsure]),
+ Q("S05","scenario","What mattered most in your choice for that story?",[...reasons.slice(0,9),"Avoiding the work","Not worth doing","Other",unsure],{...when("S04 · Experienced a situation and made a choice",a=>storyChoice(a)&&storyChoice(a)!==unsure),context:storyChoice}),
+ Q("F02","fevibond","When did you last personally use Fevibond?",[recent,past,never,unsure],{hint:"Even if the name was unfamiliar earlier, choose the closest answer. It’s fine to be unsure."}),
+ Q("F09","fevibond","Where did you first come across Fevibond?",["Shop display","Shopkeeper","Family or friends","Repair professional","School or college","Workplace","TV or print","Online or social media","Other",unsure],informed),
+ Q("F03","fevibond","What would you expect Fevibond to be used for?",null,{...informed,hint:"In your own words. Skip if unsure."}),
+ Q("F18","fevibond","How confident are you about when to use Fevibond?",["Very confident","Somewhat confident","Not very confident","Not at all confident",unsure],informed),
+ Q("F07","fevibond","Have you ever bought Fevibond yourself?",["Yes","No",unsure],informed),
+ Q("F15","fevibond","Where did you last buy Fevibond?",outlets,when("F07 · Personally purchased Fevibond",a=>a.F07==="Yes")),
+ Q("F04","fevibond","How many times have you used Fevibond in the past year?",["Once","2–3 times","4 or more times",unsure],when("F02 · Recent use",a=>a.F02===recent)),
+ Q("F19","fevibond","Was Fevibond the glue you used on the project you described earlier?",["Yes","No",unsure],when("F02 and U01 · Recent Fevibond and category use",a=>uses(a)&&a.F02===recent)),
+ Q("F10","fevibond","What did you last use Fevibond for?",jobs,when("F02 · Used Fevibond on a separate or uncertain occasion",a=>tried(a)&&a.F19!=="Yes")),
+ M("F11","fevibond","What materials did you join with Fevibond that time?",materials,when("F10 · Separate Fevibond occasion",a=>!!a.F10)),
+ Q("F12","fevibond","Why did you use Fevibond that time?",reasons,when("F10 · Separate Fevibond occasion",a=>!!a.F10)),
+ Q("F05","fevibond","How satisfied were you with Fevibond overall?",["Very satisfied","Satisfied","Neither","Dissatisfied","Very dissatisfied",unsure],user),
+ Q("F14","fevibond","Why haven’t you used Fevibond in the past year?",["No further need","Switched products","Poor results","Price","Couldn’t find it","Others handle the work","Other",unsure],when("F02 · Last use over a year ago",a=>a.F02===past)),
+ Q("X02","fevibond","What replaced Fevibond for the same task?",null,when("F14 · Switched products",a=>a.F14==="Switched products")),
+ Q("F06","fevibond","What best describes why you haven’t tried Fevibond?",["Never considered it","No suitable task","Prefer another product","Not sure how to use it","Unavailable","Price","Someone else chooses","Other",unsure],when("F01 and F02 · Aware but never tried",a=>aware(a)&&a.F02===never)),
+ Q("F08","fevibond","How likely are you to consider Fevibond next time you need glue?",["Very likely","Likely","Neither","Unlikely","Very unlikely","No task in mind",unsure],{...informed,context:a=>a.L01||a.F10||"No recent task reported"}),
+ Q("X04","switching","What would help you decide whether to try a new glue?",["See it on my material","Sample","Smaller pack","Lower price","Nearby availability","Seller advice","Instructions","Independent reviews","Nothing","Other",unsure],{random:8}),
+ Q("F13","switching","Thinking about glue in general, what frustrates you most?",["Weak hold","Waiting","Mess or stains","Strong smell","Dries in the pack","Unclear instructions","Hard to apply","Choosing the right type","Other","Nothing",unsure],{...project,random:8}),
+ M("P04","priorities","Build your ideal glue. What matters most?",["Price","Bond strength","Long-lasting result","Drying time","Easy application","Clean finish","Versatility","Storage","Availability"],{random:9,max:3,hint:"Place up to three stars. Tap again to take one back."}),
+ Q("P05","priorities","Which one matters most?",null,{type:"single",optional:false,optionsFn:a=>a.P04,...when("P04 · Shortlisted multiple attributes",a=>a.P04?.length>1)}),
+ Q("D02","profile","How do you describe your gender?",["Woman","Man","Another identity","Prefer not to say"],{optional:true}),
+ Q("D03","profile","What best describes your occupation?",["School student","College / university student","Salaried employee","Teacher / academic professional","Business owner / self-employed","Skilled tradesperson","Homemaker","Unemployed / looking for work","Retired","Other"]),
+ Q("D04","profile","What is your trade?",["Cobbler","Carpenter","Tailor","Electrician","Mechanic","Plumber","Painter","Other"],when("D03 · Skilled tradesperson",a=>a.D03==="Skilled tradesperson")),
+ Q("C01","close","If you could change one thing about the glue you use, what would it be?",null,{hint:"You can also share a need that no product has met."})
+ ];
+}
+function profileTitle(a){
+ const priority=a.P05||a.P04?.[0];
+ return ({"Price":"The careful shopper","Bond strength":"The strength seeker","Long-lasting result":"The long-term planner","Drying time":"The quick finisher","Easy application":"The practical maker","Clean finish":"The detail lover","Versatility":"The all-rounder","Storage":"The thoughtful planner","Availability":"The resourceful maker"})[priority]||"The curious maker";
+}
+
+// Each group starts with a card. Secondary fields appear only when eligible.
+// Preserve individual field IDs so the analysis and the guide use identical rules.
+const pairs = {
+ D00:["D01"], L01:["L06"], L03:["L07"], L04:["L05"], B02:["B00","B06","B05"],
+ B07:["B08"], B09:["B03"], B04:["B11"], F09:["F03","F18"], F07:["F15"],
+ F04:["F19"], F11:["F12"], F05:["F14"], D02:["D03","D04"]
+};
+const parentOf = Object.fromEntries(Object.entries(pairs).flatMap(([id,ids])=>ids.map(child=>[child,id])));
+const screenList = list => list.filter(q=>!parentOf[q.id]);
+
+// Original vector illustrations. The resting pose always shows the full problem.
+const drawings = {
+  welcome: `
+    <ellipse cx="193" cy="182" rx="111" ry="9" fill="#248e81" stroke="none"/>
+    <path d="M167 141l-8 33m55-31 9 31" stroke-width="9"/>
+    <path fill="ivory" d="M166 166q-33-10-38 13l36 3zm50 0q33-10 38 13l-36 3z"/>
+    <path d="M135 85q-32 0-39 34m149-27q33 7 42-31" fill="none" stroke-width="8"/>
+    <g transform="rotate(-9 190 100)">
+    <rect x="133" y="35" width="116" height="121" rx="12" fill="#f66d47"/>
+    <rect x="128" y="30" width="116" height="121" rx="12" fill="ivory"/>
+    <rect x="124" y="24" width="116" height="121" rx="12" fill="#ffcf42"/>
+    <path d="M139 26v115" stroke-width="2"/>
+    <path d="M117 43h15m-15 20h15m-15 20h15m-15 20h15m-15 20h15" stroke-width="6"/>
+    <path d="M168 72v9m43-9v9" stroke-width="8"/>
+    <path d="M177 94q13 30 27 0z" fill="white"/>
+    <path d="M155 91h8m55 0h8" stroke="#f47a4f" stroke-width="7"/>
+    <path d="M195 126h30" stroke-width="3"/>
+    </g>
+    <g class="wave"><path fill="ivory" d="M279 67q-22-18-12-21l9 4q-9-22 0-22l9 15q-1-25 8-19l2 19q11-18 16-10 0 13-17 36z"/></g>
+    <g transform="rotate(-26 94 117)"><rect x="85" y="55" width="18" height="86" rx="4" fill="#ff805b"/><path d="M85 139l9 25 9-25zM85 70h18" fill="#fff4cf"/></g>
+    <circle cx="96" cy="119" r="12" fill="ivory"/>
+    <path d="M47 34l5 14 14 5-14 5-5 14-5-14-14-5 14-5zm260 78 6 17 17 6-17 6-6 17-6-17-17-6 17-6z" fill="#fff596"/>
+    <path d="M37 121l10 6m-16 11 12-1m276-65 11-6m-10 18 13 3" stroke="ivory"/>
+  `,
+  S1: `
+    <ellipse cx="180" cy="177" rx="121" ry="8" stroke="none" fill="#e8b348"/>
+    <g transform="translate(0 -18)">
+    <g class="sole">
+      <path fill="#fff9e3" d="M72 139l210-9 16-8q14 32-44 35H78q-10 0-6-18z"/>
+      <path d="M83 154v-5m13 5v-5m13 5v-5m13 5v-5m119 5v-5m13 4v-5m13 3v-5m12 1v-5" stroke-width="3"/>
+    </g>
+    <path fill="#ff704d" d="M72 139q-7-30 4-79 4-14 19-4 30 29 54-9l12-7q38 44 84 46 52 2 53 36-14 21-110 17z"/>
+    <path fill="#fff9e3" d="M231 85q-29 14-24 54 74 0 91-17-2-35-67-37zM73 83q36 4 38 56H72q-5-16 1-56z"/>
+    <path fill="none" d="M76 69q42 39 81-9M115 131h81q0-27 22-45" stroke-dasharray="4 5" stroke-width="2"/>
+    <path d="M162 57l-19 18m34-7-18 18m35-9-17 17" stroke-width="10"/>
+    <path d="M162 57l-19 18m34-7-18 18m35-9-17 17" stroke="ivory" stroke-width="5"/>
+    <circle cx="132" cy="115" r="4"/><circle cx="149" cy="115" r="4"/>
+    </g>
+    <path class="pop" d="M309 116l17-8m-14 21 19 1m-24 11 13 10" stroke="#c03e28"/>
+  `,
+  S2: `
+    <g transform="rotate(8 222 110)">
+    <rect x="150" y="42" width="141" height="127" fill="#b77742"/>
+    <rect x="150" y="36" width="141" height="127" fill="#e6ab69"/>
+    <path d="M159 44h123v110H159z" stroke-dasharray="4 6" fill="none" stroke-width="2"/>
+    </g>
+    <g class="paper"><path d="M65 48l96-22 21 107-94 24z" fill="ivory"/>
+    <circle cx="105" cy="80" r="14" fill="#ffc333"/>
+    <path d="M97 134l18-31 15 6 8-26 27 34z" fill="#50c8ab"/></g>
+    <path class="pop" d="M46 74l-14-3m21-9L41 49m24 5-4-14" />
+  `,
+  S3: `
+    <ellipse cx="179" cy="178" rx="114" ry="10" stroke="none" fill="#b89ada"/>
+    <path fill="#f87054" d="M91 69h176v104H91z"/>
+    <path fill="#ffd35c" d="M81 49h196v32H81z"/>
+    <path fill="#fff6dd" d="M151 50h54v30h-54z"/>
+    <path d="M178 55C110 38 131 2 174 40Q213 0 229 27Q232 47 178 55Z" fill="#ff805b"/>
+    <circle cx="178" cy="48" r="11" fill="#ffcf42"/>
+    <g class="ribbon"><path fill="#72e2c6" d="M88 97H269Q275 113 269 130H88Q84 116 88 97Z"/>
+    <path d="M94 104H264M94 123H264" stroke-width="2" stroke-dasharray="4 6"/></g>
+    <path class="pop" d="M284 143l16-3m-17 15 17 6m-22 3 8 11" fill="none"/>
+  `
+};
+function illustration(id) {
+  return `<svg class="art ${id}" viewBox="0 0 360 200" aria-hidden="true">
+    <g stroke="#182638" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" fill="#182638">${drawings[id]}</g>
+  </svg>`;
+}
+
+// Three collectible stamps record participation regardless of the choices made.
+function passport(answers) {
+  return '<div class="passport">' + (rebuilding ? SCENES.slice(0,2) : SCENES).map(([id], i) =>
+    `<div class="stamp ${(answers[id] || answers[id+"p"]) ? "earned" : ""}">${(answers[id] || answers[id+"p"]) ? (rebuilding && id==="S2" ? albumStamp() : illustration(id)) : i + 1}</div>`
+  ).join("") + '</div>';
+}
+
+function chapterArt(q, answers) {
+  if (q.id === "P04") return '<div id="coins" aria-live="polite"></div>';
+  if (q.id === "P05") return '<small>★ Your shortlist · Final pick</small>';
+  if (q.from || q.id === "S04") return passport(answers);
+  if (["B01","T01","F15"].includes(q.id)) return `<svg class="counter" viewBox="0 0 340 100" aria-hidden="true">
+    <g stroke="#182638" stroke-width="3" stroke-linejoin="round">
+      <path fill="#70dbbd" d="M105 21h130v73H105z"/>
+      <path fill="ivory" d="M116 46h59v34h-59zm72 0h33v48h-33z"/>
+      <path fill="#ffcb46" d="M123 62h16v18h-16zm23-7h20v25h-20z"/>
+      <path d="M194 66v8m-105 20h162" stroke-linecap="round"/>
+      <g class="awning">${Array.from({length:7},(_,i)=>`<path fill="${i%2?"ivory":"#ff805b"}" d="M${93+i*22} 10h22v18a11 11 0 0 1-22 0z"/>`).join("")}</g>
+      <path d="M65 21l4 12 12 4-12 4-4 12-4-12-12-4 12-4zm210 23 4 12 12 4-12 4-4 12-4-12-12-4 12-4z" fill="#ffcb46"/>
+    </g></svg>`;
+  return "";
+}
+
+
+const $=id=>document.getElementById(id);
+const escapeHTML=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
+const labels={profile:"About you",about:'About you',recall:'First thoughts',habits:'Your routine',memory:'Your last project',priorities:'Your shortlist',shop:'At the counter',aided:'Familiar names',fevibond:'Your experience',scenario:'Everyday stories',switching:'Other choices',close:'Last thoughts',pack:'Pack recognition',retail:'Shop insights'};
+const base={D00:"I live here",D01:"25–34",D02:"Prefer not to say",D03:"Salaried employee",R01:"Fevicol",U01:"Yes",L03:"Fevicol",P04:["Price","Bond strength"],B01:"For that project",B02:"Stationery shop",B00:"Yes",B06:"Fevicol",B05:"Yes",B07:"No advice",B09:"Bought the planned brand",F01:["Fevicol"],F02:never,S1:"Take it to a cobbler",S2:"Use glue",S2p:"Fevicol",S3:"Not sure",S04:"Paper model"};
+const awareExample={...base,F01:["Fevicol","Fevibond"],F07:"No",F02:never};
+const loyal={...awareExample,F02:recent,F07:"Yes",R01:"Fevibond",L03:"Fevibond",B06:"Fevibond",S1:"Use glue",S1p:"Fevibond",S3:"Use glue",S3p:"Fevibond",F19:"Yes"};
+const trade={D03:"Skilled tradesperson",D04:"Cobbler",L01:"Repair something",L06:"Footwear",L02:["Rubber"],S04:"Shoe sole"};
+const student={D00:"I study here",D01:"18–24",D03:"College / university student",L06:"Model or display"};
+const profiles=[
+ ['Asha','No recent use','No recall or buying attempt. Unsure about all three stories.',{...base,R01:"",U01:"No",P04:["Price"],B01:"No",F01:[NONE],S1:unsure,S2:unsure,S04:unsure}],
+ ['Meera','Student · unaware','Uses glue for projects but a family member buys it. Recognises only Fevicol.',{...base,...student,B01:"No",S1:"Use glue",S1p:"Another adhesive"}],
+ ['Ravi','Aware · never tried','Buys another adhesive. Gets the question about barriers to trying Fevibond.',{...awareExample,B07:"Confirmed my choice",B08:"Fevicol",S2p:"Another adhesive",S3:"Use glue",S3p:"Hot glue"}],
+ ['Iqbal','Cobbler · repeat buyer','Uses Fevibond on the last job and gets trade, repeat use and channel questions.',{...loyal,...trade,F04:"4 or more times",B02:"Hardware shop",F15:"Hardware shop"}],
+ ['Nisha','Lapsed user','Last used Fevibond over a year ago. Now shops online and names a replacement.',{...awareExample,F02:past,F07:"Yes",F14:"Switched products",X02:"Local glue",B02:"Online",S2:"Use tape",S3:"Use glue",S3p:"Another adhesive"}],
+ ['Dev','User · non-buyer','Uses Fevibond at work. Skips the personal purchase and channel questions.',{...loyal,B01:"No",F07:"No",L07:"Employer or teacher"}],
+ ['Sana','Buyer · usage unsure','Bought Fevibond but is unsure whether she used it herself.',{...awareExample,F02:unsure,F07:"Yes",B06:"Fevibond",B01:"For another occasion"}],
+ ['Arun','Stockout · switched','A cobbler asked for Fevibond and took the shopkeeper’s suggestion.',{...loyal,...trade,B02:"Hardware shop",B05:"No",B07:"Changed my choice",B08:"Dendrite",B03:"Dendrite",B09:"Bought another brand",L03:"Dendrite",F19:"No"}],
+ ['Neha','Abandoned purchase','Wanted a particular brand but left without buying.',{...awareExample,B01:"For another occasion",B06:"Fevibond",B05:"No",B09:"Left without buying"}],
+ ['Jay','Recognition mismatch','Did not recognise the name but reports a past use. Preserve both answers for review.',{...base,F02:past,F07:"No"}],
+ ['Kiran','Stocking retailer','Carries Fevibond and recalls a recommendation.',{T02:"In stock",T04:"6–15",T06:"Once",T09:"Bought a different glue",T13:"Fevicol"},true],
+ ['Pooja','Out of stock','Normally stocks the brand but has run out. No recent requests.',{T02:"Temporarily out",T04:"None",T11:"Help choosing",T13:"No advice",T14:"Left without buying"},true],
+ ['Manoj','Former stockist','Stopped stocking but still gets customer requests.',{T02:"Stopped stocking",T04:"1–5",T13:"A non-glue option",T14:"Bought a non-glue option"},true],
+ ['Leela','Never stocked','No reported requests or past recommendation.',{T02:"Never stocked",T04:"None",T07:"No glue customers in 30 days"},true],
+ ['Hari','Stock uncertain','Unsure of stock and demand. Skips both follow-ups.',{T02:unsure,T04:unsure,T07:"No glue customers in 30 days"},true]
+];
+const schemas=[questionnaire(false),questionnaire(true)];
+const gates=Object.fromEntries(schemas.flat().map(q=>[q.id,q.gate]));
+let edits={},current=3,left=1,right=3,diff=true,tab=0;
+const options=(q,a)=>q.optionsFn?q.optionsFn(a):q.options;
+function route(i){
+ const profile=profiles[i],all=schemas[+!!profile[4]],a={},shown=[];
+ for(const q of all){
+   if(q.show&&!q.show(a))continue;
+   shown.push(q);
+   const choices=options(q,a);
+   let v=edits[i]?.[q.id]??profile[3][q.id];
+   if(q.type==='text')v=v||'';
+   else if(q.type==='multi')v=v||[choices[0]];
+   else if(!choices.includes(v))v=choices[0];
+   a[q.id]=v;
+ }
+ return {all,a,shown};
+}
+const groups=['Profile','Use','Buying','Brand','Stories & close','Retail'];
+const colors=['#385670','#1f9886','#e8ac2c','#9862ae','#ec7658','#33778c'];
+function category(q){return ['about recall profile','habits memory','priorities shop','aided fevibond','scenario switching close pack','retail'].findIndex(x=>x.split(' ').includes(q.sec))}
+function bar(list){return '<div class="bar">'+colors.map((c,i)=>{let n=list.filter(q=>category(q)===i).length;return n?'<i style="flex:'+n+';background:'+c+'" title="'+groups[i]+' · '+n+'"></i>':''}).join('')+'</div>'}
+function chooser(i,change){return '<select class="wide" aria-label="Choose persona" onchange="'+change+'">'+profiles.map(([name,title],j)=>'<option value="'+j+'" '+(j===i?'selected':'')+'>'+name+' · '+title+'</option>').join('')+'</select>'}
+function overview(){
+ let html='<section class="hero"><div><small>Survey wireframes / 01</small><h1>Who sees what?</h1><p>Pick a person to explore their screens. Compare two paths to see where they split. Bars show each chapter’s share of the route. Screen counts exclude welcome and finish. Some screens have several fields.</p><button class="dark" onclick="left=1;right=3;go(2)">Compare Meera & Iqbal →</button></div>'+illustration('welcome')+'</section>';
+ for(const retail of [false,true]){
+ html+='<h2>'+(retail?'Retailers · separate interview':'Consumers · three shared stories')+'</h2>';
+ if(!retail)html+='<div class="key">'+groups.slice(0,5).map((g,i)=>'<span><i style="background:'+colors[i]+'"></i>'+g+'</span>').join('')+'</div>';
+ html+='<div class="grid">'+profiles.map(([name,title,desc,,shop],i)=>{
+ if(!!shop!==retail)return '';
+ const list=route(i).shown;
+ return `<button class="card" onclick="choose(${i})"><small>${name} ${edits[i]?'· edited':''}</small><strong>${title}</strong><span>${edits[i]?"Custom answers in use. Reset in Screens to restore this example.":desc}</span>${bar(list)}<div class="row"><span class="badge">${screenList(list).length} screens</span><b>View path →</b></div></button>`
+ }).join('')+'</div>'
+ }
+ return html;
+}
+function frame(q,r){
+ const {shown,a}=r,n=shown.indexOf(q),v=a[q.id],opts=options(q,a);
+ const tiles=tiled(q);
+ const art=q.context?`<p>${escapeHTML(q.context(a))}</p>`:q.type==='scene'?illustration(q.id):q.id==='P04'?'<h3>★ '+v.length+' / 3 stars placed</h3>':q.from?'<p>Choice · '+escapeHTML(a[q.from])+'</p>':chapterArt(q,a);
+ const body=opts?'<div class="answers '+(tiles?'tiles':'')+'">'+opts.map((o,j)=>{
+ const selected=Array.isArray(v)?v.includes(o):v===o;
+ return `<button aria-pressed="${selected}" class="${selected?'picked':''}" onclick="edit('${q.id}',${j})">${escapeHTML(o)}</button>`
+ }).join('')+'</div>':`<input aria-label="${q.id} example answer" placeholder="Blank · optional" value="${escapeHTML(v)}" onchange="edit('${q.id}',this.value.trim())">`;
+ const childFields=shown.filter(x=>parentOf[x.id]===q.id);
+ const following=shown[n+childFields.length+1];
+ const extra=childFields.map(item=>{
+  const val=a[item.id];
+  const control=item.options?`<select aria-label="${item.id}" class="wide" onchange="edit('${item.id}',+this.value)">${item.options.map((o,j)=>`<option value="${j}" ${o===val?"selected":""}>${escapeHTML(o)}</option>`).join("")}</select>`:`<input aria-label="${item.id}" value="${escapeHTML(val)}" onchange="edit('${item.id}',this.value.trim())">`;
+  return `<div class="line" id="f${item.id}"><small>${item.id}${item.optional?' · Optional':''}</small><p>${item.text}</p>${control}</div>`;
+ }).join("");
+ return `<article id="f${q.id}" class="frame"><div class="row"><small>${screenList(shown).indexOf(q)+1} / ${screenList(shown).length}</small><small>${q.id} · ${q.type==='multi'?'Multiple':opts?'One choice':'Text'}</small></div>${gates[q.id]?'<div class="reason">'+gates[q.id]+'</div>':''}${art}<h3>${q.text}</h3>${q.optional?'<small>Optional</small>':''}${q.hint?'<p>'+q.hint+'</p>':''}${body}${extra}<button class="action" onclick="jump('${following?.id||'finish'}')">${following?'Next · '+following.id:'Finish'} →</button></article>`;
+}
+function journey(){
+ const r=route(current),{all,shown,a}=r,skipped=all.filter(q=>!shown.includes(q));
+ const shop=profiles[current][4];
+ let html=chooser(current,'choose(+this.value)')+`<div class="panel"><div class="row"><h3>${screenList(shown).length} screens · ${shown.length} questions · ${skipped.length} skipped</h3><button onclick="delete edits[current];draw()">Reset example</button></div><p>${edits[current]?'Customised path. Reset to restore the original example.':profiles[current][2]}</p>${bar(shown)}</div>
+ <p class="note">Open a chapter to see its phone screens. Change any sample answer to update the route. Yellow notes explain branching. Unspecified answers use the first available choice. Story and option order are fixed here for comparison. The survey shuffles them.</p>
+ <div class="row tools"><button class="dark" onclick="jump(route(current).shown[0].id)">First screen →</button><button onclick="expand(true)">Open all</button><button onclick="expand(false)">Collapse all</button><button onclick="expand(true);print()">Print route</button></div>
+ <details id="intro"><summary>Welcome</summary><div class="grid frames"><div class="frame">${illustration('welcome')}<h3>${shop?'Behind the counter':'What would you do?'}</h3>Voluntary participation · Preview only<button class="action" onclick="jump('${shown[0].id}')">Let’s begin →</button></div></div></details>`;
+ for(const sec of new Set(shown.map(q=>q.sec))){
+ const list=shown.filter(q=>q.sec===sec);
+ html+=`<details id="c${sec}"><summary><span>${list.length} Q</span>${labels[sec]} · ${shown.indexOf(list[0])+1}–${shown.indexOf(list.at(-1))+1}</summary><div class="grid frames">${screenList(list).map(q=>frame(q,r)).join('')}</div></details>`
+ }
+ return html+`<details id="ending"><summary>Finish</summary><div class="grid frames"><article class="frame" id="ffinish">${shop?'':passport(a)+profileTitle(a)}<h3>Thanks for sharing!</h3><p>Preview complete. No answers were sent.</p><button onclick="choose(${current})">Review route ↑</button></article></div></details>
+ <details id="skip"><summary>Skipped screens (${skipped.length})</summary><div class="panel">${skipped.map(q=>'<div class="line"><b>'+q.id+'</b> · '+q.text+'<div class="reason">Shown when '+gates[q.id]+'</div></div>').join('')}</div></details>`;
+}
+function edit(id,j){
+ const {a,shown}=route(current),q=shown.find(q=>q.id===id);
+ let value=q.type==='text'?j:options(q,a)[j];
+ if(q.type==='multi'){
+ const old=a[id],exclusive=[NONE,'Not sure'];
+ if(old.includes(value))value=old.filter(x=>x!==value);
+ else value=exclusive.includes(value)?[value]:[...old.filter(x=>!exclusive.includes(x)),value];
+ if(!value.length||value.length>q.max){alert(!value.length?'Choose a replacement before removing the last answer.':'Remove a star first.');return}
+ }
+ (edits[current]??={})[id]=value;
+ const opened=[...document.querySelectorAll('details[open]')].map(d=>d.id);
+ const anchor=parentOf[id]||id;
+ const offset=$('f'+anchor).getBoundingClientRect().top;
+ draw();
+ for(const key of opened)if($(key))$(key).open=true;
+ window.scrollBy(0,$('f'+anchor).getBoundingClientRect().top-offset);
+}
+function jump(id){
+ const f=$('f'+(parentOf[id]||id));f.closest('details').open=true;f.scrollIntoView({block:'start'});
+}
+function expand(on){document.querySelectorAll('details:not(#skip)').forEach(d=>d.open=on)}
+function compare(){
+ const l=route(left),r=route(right),all=l.all===r.all?l.all:[...l.all,...r.all];
+ const shared=l.shown.filter(q=>r.shown.includes(q)).length;
+ const cell=(q,x)=>x.shown.includes(q)?'<div class="yes">✓ '+escapeHTML([x.a[q.id]].flat().join(', ')||'Shown · left blank')+'</div>':'<div class="no">'+(x.all.includes(q)?'Skipped':'Other survey')+'</div>';
+ let html=`<h1>Compare paths</h1><p>${shared} questions in common. ${l.shown.length-shared} only on the left and ${r.shown.length-shared} only on the right. Comparisons include your example edits.</p>
+ <button onclick="diff=!diff;draw()">${diff?'Show all questions':'Show route differences only'}</button>
+ <div class="pair floating"><div>${chooser(left,'left=+this.value;go(2)')}<b>${profiles[left][0]} · ${l.shown.length} Q</b></div><div>${chooser(right,'right=+this.value;go(2)')}<b>${profiles[right][0]} · ${r.shown.length} Q</b></div></div>`;
+ const rows=all.filter(q=>!diff||l.shown.includes(q)!==r.shown.includes(q));
+ if(!rows.length)html+='<p>Both see the same questions. Show all to compare their answers.</p>';
+ let last='';
+ for(const q of rows){
+ if(last!==q.sec)html+='<h2>'+labels[q.sec]+'</h2>';
+ last=q.sec;
+ html+=`<div class="line"><small>${q.id}</small> ${q.text}<div class="pair">${cell(q,l)}${cell(q,r)}</div>${gates[q.id]?'<div class="note">'+gates[q.id]+'</div>':''}</div>`;
+ }
+ return html;
+}
+function rules(){
+ let html='<h1>Branch map</h1><p>Every conditional screen, grouped by what unlocks it. Tap a question ID to see an example. All other questions appear for everyone in that survey.</p>';
+ for(const [k,all] of schemas.entries()){
+ html+='<h2>'+(k?'Retailer':'Consumer')+' · '+all.filter(q=>!q.show).length+' always shown</h2><div class="panel">';
+ for(const reason of new Set(all.filter(q=>q.show).map(q=>gates[q.id]))){
+ const qs=all.filter(q=>gates[q.id]===reason);
+ html+='<div class="line"><h3>'+reason+'</h3>'+qs.map(q=>{
+ const i=profiles.findIndex((p,j)=>route(j).shown.includes(q));
+ return i<0?'<p>'+q.id+' · '+q.text+'</p>':`<button onclick="choose(${i});jump('${q.id}')">${q.id} ↗</button>`
+ }).join(' ')+'</div>';
+ }
+ html+='</div>';
+ }
+ return html;
+}
+function choose(i){current=i;go(1)}
+function go(t){tab=t;draw();window.scrollTo(0,0)}
+function draw(){
+ $('nav').innerHTML=['Personas','Screens','Compare','Branches'].map((label,i)=>`<button class="${tab===i?'active':''}" onclick="go(${i})">${label}</button>`).join('');
+ $('view').innerHTML=[overview,journey,compare,rules][tab]();
+}
+draw();
+</script></html>

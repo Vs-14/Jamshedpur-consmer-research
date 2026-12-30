@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Survey paths</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ef;color:#192e38;font:16px/1.5 system-ui,sans-serif}
+header,main,nav{max-width:1120px;margin:auto;padding:20px 24px}
+header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{font-weight:850;font-size:19px;letter-spacing:-.6px}header b{background:#ffca46;border-radius:50%;padding:4px 9px;margin-right:6px}
+small,.tag{font-size:12px;font-weight:750;letter-spacing:1.1px;text-transform:uppercase;color:#45606a}
+nav{position:sticky;top:0;background:#f6f5ef;z-index:4;justify-content:start;padding-block:8px;border-bottom:1px solid #d5d9d4}
+button,select,input{font:inherit;color:inherit;border:1px solid #bdc9c7;background:white;border-radius:10px;padding:10px 13px;max-width:100%;min-height:44px}
+button,select,summary{cursor:pointer;font-weight:650}button:hover,summary:hover{color:#046450;background:#dcf7ed}
+.active,.dark{background:#173942;color:white;border-color:#173942}
+h1,h2,h3,p{margin:0 0 12px}h1{font-size:clamp(32px,5vw,54px);letter-spacing:-.05em;line-height:1.08}h2{font-size:24px;letter-spacing:-.6px;margin-top:25px}h3{font-size:18px;line-height:1.25}
+p{max-width:70ch;color:#435961}.hero{background:#c5efe0;padding:26px;border-radius:20px;display:flex;align-items:center;gap:10px}.hero svg{width:28%;flex:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:16px}
+.card,details,.panel{border-radius:17px;background:white;border:1px solid #d5dcd6;padding:18px}
+.card{display:flex;flex-direction:column;align-items:stretch;text-align:left;gap:10px;font-weight:400;box-shadow:0 3px #dfe3dd}
+.card strong{font-size:20px;letter-spacing:-.6px}.card span{font-size:15px}.card .row{margin-top:auto}.badge{border-radius:9px;background:#f9edc9;padding:5px 9px;font-weight:750}
+.bar{display:flex;height:10px;gap:3px;margin-top:auto}.bar i{border-radius:3px}
+.key{display:flex;gap:14px;flex-wrap:wrap;margin:12px 0 18px;font-size:14px}.key i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px}
+.panel{margin:14px 0}.panel p:last-child{margin-bottom:0}
+details{margin:10px 0;padding:0;scroll-margin-top:84px}summary{padding:15px;border-radius:16px}summary span{float:right;color:#43655f;font-size:14px}
+.frames{padding:10px;align-items:start;background:#e7ebe7;border-radius:0 0 16px 16px}
+.frame{background:#fffcf3;border:1.5px solid #20343d;border-radius:19px;padding:15px;scroll-margin-top:85px;min-width:0}
+.frame h3{margin:14px 0}.frame p,.reason,.note{font-size:14px}.reason{border-left:3px solid #e5b44b;padding:5px 10px;background:#fff2cc;margin:10px 0}
+.answers{display:grid;gap:6px}.tiles{grid-template-columns:repeat(2,1fr)}.answers button{font-size:14px;text-align:left;line-height:1.25;padding:9px;font-weight:550;overflow-wrap:anywhere}
+.answers .picked{background:#c5efe0;color:#034c42;border:2px solid #087768;font-weight:720}.answers .picked:before{content:"✓ "}
+.passport{display:flex}.stamp{width:33%}.frame svg{max-width:100%;max-height:148px;border-radius:10px;background:#bcefe1}.S1{background:#ffda76!important}.S3{background:#d9c3ff!important}
+.ribbon{transform-origin:88px 112px;transform:rotate(12deg)}.sole{transform-origin:110px 139px;transform:rotate(13deg)}
+.action{margin-top:14px;display:flex;justify-content:space-between;font-weight:bold;background:#ffcf53;padding:9px;border-radius:9px;font-size:14px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pair>*{min-width:0}.pair select,select.wide{width:100%}
+.line{padding:13px 0;border-bottom:1px solid #dce4de}.line:last-child{border:0}
+.yes,.no{background:#d7f6e9;color:#075944;padding:8px;border-radius:7px;font-size:14px;overflow-wrap:anywhere}.no{background:#eeefed;color:#52606a}
+.line .pair{margin-top:8px}.floating{position:sticky;top:62px;background:#fff;z-index:2;padding:10px;border-bottom:2px solid #dce4de}
+footer{text-align:center;margin:35px 0;color:#546971;font-size:14px}
+@media(max-width:630px){header,main{padding:14px}nav{padding-inline:9px;gap:4px}nav button{flex:1;font-size:13px;padding:6px}header small{font-size:10px}.hero{padding:18px}.hero svg{display:none}.panel{padding:12px}.pair select{font-size:14px;padding:6px}.floating{top:59px}.frames{padding:6px}.frame{padding:12px}summary{font-size:15px}.row{gap:6px}}
+@media print{nav,header,.tools,footer{display:none}.frame,.card,.line{break-inside:avoid}.floating{position:static}.grid{grid-template-columns:1fr 1fr}*{print-color-adjust:exact}}
+</style>
+<header><div><b>✳</b> Survey paths</div><small>Fevibond · V7</small></header>
+<nav id="nav"></nav><main id="view"></main>
+<footer>Illustrative personas · No survey responses are saved or submitted</footer>
+<script>
+const rebuilding=false;
+/* schema */
+/* drawings */
+
+const $=id=>document.getElementById(id);
+const escapeHTML=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
+const labels={profile:"About you",about:'About you',recall:'First thoughts',habits:'Your routine',memory:'Your last project',priorities:'Your shortlist',shop:'At the counter',aided:'Familiar names',fevibond:'Your experience',scenario:'Everyday stories',switching:'Other choices',close:'Last thoughts',pack:'Pack recognition',retail:'Shop insights'};
+const base={D00:"I live here",D01:"25–34",D02:"Prefer not to say",D03:"Salaried employee",R01:"Fevicol",U01:"Yes",L03:"Fevicol",P04:["Price","Bond strength"],B01:"For that project",B02:"Stationery shop",B00:"Yes",B06:"Fevicol",B05:"Yes",B07:"No advice",B09:"Bought the planned brand",F01:["Fevicol"],F02:never,S1:"Take it to a cobbler",S2:"Use glue",S2p:"Fevicol",S3:"Not sure",S04:"Paper model"};
+const awareExample={...base,F01:["Fevicol","Fevibond"],F07:"No",F02:never};
+const loyal={...awareExample,F02:recent,F07:"Yes",R01:"Fevibond",L03:"Fevibond",B06:"Fevibond",S1:"Use glue",S1p:"Fevibond",S3:"Use glue",S3p:"Fevibond",F19:"Yes"};
+const trade={D03:"Skilled tradesperson",D04:"Cobbler",L01:"Repair something",L06:"Footwear",L02:["Rubber"],S04:"Shoe sole"};
+const student={D00:"I study here",D01:"18–24",D03:"College / university student",L06:"Model or display"};
+const profiles=[
+ ['Asha','No recent use','No recall or buying attempt. Unsure about all three stories.',{...base,R01:"",U01:"No",P04:["Price"],B01:"No",F01:[NONE],S1:unsure,S2:unsure,S04:unsure}],
+ ['Meera','Student · unaware','Uses glue for projects but a family member buys it. Recognises only Fevicol.',{...base,...student,B01:"No",S1:"Use glue",S1p:"Another adhesive"}],
+ ['Ravi','Aware · never tried','Buys another adhesive. Gets the question about barriers to trying Fevibond.',{...awareExample,B07:"Confirmed my choice",B08:"Fevicol",S2p:"Another adhesive",S3:"Use glue",S3p:"Hot glue"}],
+ ['Iqbal','Cobbler · repeat buyer','Uses Fevibond on the last job and gets trade, repeat use and channel questions.',{...loyal,...trade,F04:"4 or more times",B02:"Hardware shop",F15:"Hardware shop"}],
+ ['Nisha','Lapsed user','Last used Fevibond over a year ago. Now shops online and names a replacement.',{...awareExample,F02:past,F07:"Yes",F14:"Switched products",X02:"Local glue",B02:"Online",S2:"Use tape",S3:"Use glue",S3p:"Another adhesive"}],
+ ['Dev','User · non-buyer','Uses Fevibond at work. Skips the personal purchase and channel questions.',{...loyal,B01:"No",F07:"No",L07:"Employer or teacher"}],
+ ['Sana','Buyer · usage unsure','Bought Fevibond but is unsure whether she used it herself.',{...awareExample,F02:unsure,F07:"Yes",B06:"Fevibond",B01:"For another occasion"}],
+ ['Arun','Stockout · switched','A cobbler asked for Fevibond and took the shopkeeper’s suggestion.',{...loyal,...trade,B02:"Hardware shop",B05:"No",B07:"Changed my choice",B08:"Dendrite",B03:"Dendrite",B09:"Bought another brand",L03:"Dendrite",F19:"No"}],
+ ['Neha','Abandoned purchase','Wanted a particular brand but left without buying.',{...awareExample,B01:"For another occasion",B06:"Fevibond",B05:"No",B09:"Left without buying"}],
+ ['Jay','Recognition mismatch','Did not recognise the name but reports a past use. Preserve both answers for review.',{...base,F02:past,F07:"No"}],
+ ['Kiran','Stocking retailer','Carries Fevibond and recalls a recommendation.',{T02:"In stock",T04:"6–15",T06:"Once",T09:"Bought a different glue",T13:"Fevicol"},true],
+ ['Pooja','Out of stock','Normally stocks the brand but has run out. No recent requests.',{T02:"Temporarily out",T04:"None",T11:"Help choosing",T13:"No advice",T14:"Left without buying"},true],
+ ['Manoj','Former stockist','Stopped stocking but still gets customer requests.',{T02:"Stopped stocking",T04:"1–5",T13:"A non-glue option",T14:"Bought a non-glue option"},true],
+ ['Leela','Never stocked','No reported requests or past recommendation.',{T02:"Never stocked",T04:"None",T07:"No glue customers in 30 days"},true],
+ ['Hari','Stock uncertain','Unsure of stock and demand. Skips both follow-ups.',{T02:unsure,T04:unsure,T07:"No glue customers in 30 days"},true]
+];
+const schemas=[questionnaire(false),questionnaire(true)];
+const gates=Object.fromEntries(schemas.flat().map(q=>[q.id,q.gate]));
+let edits={},current=3,left=1,right=3,diff=true,tab=0;
+const options=(q,a)=>q.optionsFn?q.optionsFn(a):q.options;
+function route(i){
+ const profile=profiles[i],all=schemas[+!!profile[4]],a={},shown=[];
+ for(const q of all){
+   if(q.show&&!q.show(a))continue;
+   shown.push(q);
+   const choices=options(q,a);
+   let v=edits[i]?.[q.id]??profile[3][q.id];
+   if(q.type==='text')v=v||'';
+   else if(q.type==='multi')v=v||[choices[0]];
+   else if(!choices.includes(v))v=choices[0];
+   a[q.id]=v;
+ }
+ return {all,a,shown};
+}
+const groups=['Profile','Use','Buying','Brand','Stories & close','Retail'];
+const colors=['#385670','#1f9886','#e8ac2c','#9862ae','#ec7658','#33778c'];
+function category(q){return ['about recall profile','habits memory','priorities shop','aided fevibond','scenario switching close pack','retail'].findIndex(x=>x.split(' ').includes(q.sec))}
+function bar(list){return '<div class="bar">'+colors.map((c,i)=>{let n=list.filter(q=>category(q)===i).length;return n?'<i style="flex:'+n+';background:'+c+'" title="'+groups[i]+' · '+n+'"></i>':''}).join('')+'</div>'}
+function chooser(i,change){return '<select class="wide" aria-label="Choose persona" onchange="'+change+'">'+profiles.map(([name,title],j)=>'<option value="'+j+'" '+(j===i?'selected':'')+'>'+name+' · '+title+'</option>').join('')+'</select>'}
+function overview(){
+ let html='<section class="hero"><div><small>Survey wireframes / 01</small><h1>Who sees what?</h1><p>Pick a person to explore their screens. Compare two paths to see where they split. Bars show each chapter’s share of the route. Screen counts exclude welcome and finish. Some screens have several fields.</p><button class="dark" onclick="left=1;right=3;go(2)">Compare Meera & Iqbal →</button></div>'+illustration('welcome')+'</section>';
+ for(const retail of [false,true]){
+ html+='<h2>'+(retail?'Retailers · separate interview':'Consumers · three shared stories')+'</h2>';
+ if(!retail)html+='<div class="key">'+groups.slice(0,5).map((g,i)=>'<span><i style="background:'+colors[i]+'"></i>'+g+'</span>').join('')+'</div>';
+ html+='<div class="grid">'+profiles.map(([name,title,desc,,shop],i)=>{
+ if(!!shop!==retail)return '';
+ const list=route(i).shown;
+ return `<button class="card" onclick="choose(${i})"><small>${name} ${edits[i]?'· edited':''}</small><strong>${title}</strong><span>${edits[i]?"Custom answers in use. Reset in Screens to restore this example.":desc}</span>${bar(list)}<div class="row"><span class="badge">${screenList(list).length} screens</span><b>View path →</b></div></button>`
+ }).join('')+'</div>'
+ }
+ return html;
+}
+function frame(q,r){
+ const {shown,a}=r,n=shown.indexOf(q),v=a[q.id],opts=options(q,a);
+ const tiles=tiled(q);
+ const art=q.context?`<p>${escapeHTML(q.context(a))}</p>`:q.type==='scene'?illustration(q.id):q.id==='P04'?'<h3>★ '+v.length+' / 3 stars placed</h3>':q.from?'<p>Choice · '+escapeHTML(a[q.from])+'</p>':chapterArt(q,a);
+ const body=opts?'<div class="answers '+(tiles?'tiles':'')+'">'+opts.map((o,j)=>{
+ const selected=Array.isArray(v)?v.includes(o):v===o;
+ return `<button aria-pressed="${selected}" class="${selected?'picked':''}" onclick="edit('${q.id}',${j})">${escapeHTML(o)}</button>`
+ }).join('')+'</div>':`<input aria-label="${q.id} example answer" placeholder="Blank · optional" value="${escapeHTML(v)}" onchange="edit('${q.id}',this.value.trim())">`;
+ const childFields=shown.filter(x=>parentOf[x.id]===q.id);
+ const following=shown[n+childFields.length+1];
+ const extra=childFields.map(item=>{
+  const val=a[item.id];
+  const control=item.options?`<select aria-label="${item.id}" class="wide" onchange="edit('${item.id}',+this.value)">${item.options.map((o,j)=>`<option value="${j}" ${o===val?"selected":""}>${escapeHTML(o)}</option>`).join("")}</select>`:`<input aria-label="${item.id}" value="${escapeHTML(val)}" onchange="edit('${item.id}',this.value.trim())">`;
+  return `<div class="line" id="f${item.id}"><small>${item.id}${item.optional?' · Optional':''}</small><p>${item.text}</p>${control}</div>`;
+ }).join("");
+ return `<article id="f${q.id}" class="frame"><div class="row"><small>${screenList(shown).indexOf(q)+1} / ${screenList(shown).length}</small><small>${q.id} · ${q.type==='multi'?'Multiple':opts?'One choice':'Text'}</small></div>${gates[q.id]?'<div class="reason">'+gates[q.id]+'</div>':''}${art}<h3>${q.text}</h3>${q.optional?'<small>Optional</small>':''}${q.hint?'<p>'+q.hint+'</p>':''}${body}${extra}<button class="action" onclick="jump('${following?.id||'finish'}')">${following?'Next · '+following.id:'Finish'} →</button></article>`;
+}
+function journey(){
+ const r=route(current),{all,shown,a}=r,skipped=all.filter(q=>!shown.includes(q));
+ const shop=profiles[current][4];
+ let html=chooser(current,'choose(+this.value)')+`<div class="panel"><div class="row"><h3>${screenList(shown).length} screens · ${shown.length} questions · ${skipped.length} skipped</h3><button onclick="delete edits[current];draw()">Reset example</button></div><p>${edits[current]?'Customised path. Reset to restore the original example.':profiles[current][2]}</p>${bar(shown)}</div>
+ <p class="note">Open a chapter to see its phone screens. Change any sample answer to update the route. Yellow notes explain branching. Unspecified answers use the first available choice. Story and option order are fixed here for comparison. The survey shuffles them.</p>
+ <div class="row tools"><button class="dark" onclick="jump(route(current).shown[0].id)">First screen →</button><button onclick="expand(true)">Open all</button><button onclick="expand(false)">Collapse all</button><button onclick="expand(true);print()">Print route</button></div>
+ <details id="intro"><summary>Welcome</summary><div class="grid frames"><div class="frame">${illustration('welcome')}<h3>${shop?'Behind the counter':'What would you do?'}</h3>Voluntary participation · Preview only<button class="action" onclick="jump('${shown[0].id}')">Let’s begin →</button></div></div></details>`;
+ for(const sec of new Set(shown.map(q=>q.sec))){
+ const list=shown.filter(q=>q.sec===sec);
+ html+=`<details id="c${sec}"><summary><span>${list.length} Q</span>${labels[sec]} · ${shown.indexOf(list[0])+1}–${shown.indexOf(list.at(-1))+1}</summary><div class="grid frames">${screenList(list).map(q=>frame(q,r)).join('')}</div></details>`
+ }
+ return html+`<details id="ending"><summary>Finish</summary><div class="grid frames"><article class="frame" id="ffinish">${shop?'':passport(a)+profileTitle(a)}<h3>Thanks for sharing!</h3><p>Preview complete. No answers were sent.</p><button onclick="choose(${current})">Review route ↑</button></article></div></details>
+ <details id="skip"><summary>Skipped screens (${skipped.length})</summary><div class="panel">${skipped.map(q=>'<div class="line"><b>'+q.id+'</b> · '+q.text+'<div class="reason">Shown when '+gates[q.id]+'</div></div>').join('')}</div></details>`;
+}
+function edit(id,j){
+ const {a,shown}=route(current),q=shown.find(q=>q.id===id);
+ let value=q.type==='text'?j:options(q,a)[j];
+ if(q.type==='multi'){
+ const old=a[id],exclusive=[NONE,'Not sure'];
+ if(old.includes(value))value=old.filter(x=>x!==value);
+ else value=exclusive.includes(value)?[value]:[...old.filter(x=>!exclusive.includes(x)),value];
+ if(!value.length||value.length>q.max){alert(!value.length?'Choose a replacement before removing the last answer.':'Remove a star first.');return}
+ }
+ (edits[current]??={})[id]=value;
+ const opened=[...document.querySelectorAll('details[open]')].map(d=>d.id);
+ const anchor=parentOf[id]||id;
+ const offset=$('f'+anchor).getBoundingClientRect().top;
+ draw();
+ for(const key of opened)if($(key))$(key).open=true;
+ window.scrollBy(0,$('f'+anchor).getBoundingClientRect().top-offset);
+}
+function jump(id){
+ const f=$('f'+(parentOf[id]||id));f.closest('details').open=true;f.scrollIntoView({block:'start'});
+}
+function expand(on){document.querySelectorAll('details:not(#skip)').forEach(d=>d.open=on)}
+function compare(){
+ const l=route(left),r=route(right),all=l.all===r.all?l.all:[...l.all,...r.all];
+ const shared=l.shown.filter(q=>r.shown.includes(q)).length;
+ const cell=(q,x)=>x.shown.includes(q)?'<div class="yes">✓ '+escapeHTML([x.a[q.id]].flat().join(', ')||'Shown · left blank')+'</div>':'<div class="no">'+(x.all.includes(q)?'Skipped':'Other survey')+'</div>';
+ let html=`<h1>Compare paths</h1><p>${shared} questions in common. ${l.shown.length-shared} only on the left and ${r.shown.length-shared} only on the right. Comparisons include your example edits.</p>
+ <button onclick="diff=!diff;draw()">${diff?'Show all questions':'Show route differences only'}</button>
+ <div class="pair floating"><div>${chooser(left,'left=+this.value;go(2)')}<b>${profiles[left][0]} · ${l.shown.length} Q</b></div><div>${chooser(right,'right=+this.value;go(2)')}<b>${profiles[right][0]} · ${r.shown.length} Q</b></div></div>`;
+ const rows=all.filter(q=>!diff||l.shown.includes(q)!==r.shown.includes(q));
+ if(!rows.length)html+='<p>Both see the same questions. Show all to compare their answers.</p>';
+ let last='';
+ for(const q of rows){
+ if(last!==q.sec)html+='<h2>'+labels[q.sec]+'</h2>';
+ last=q.sec;
+ html+=`<div class="line"><small>${q.id}</small> ${q.text}<div class="pair">${cell(q,l)}${cell(q,r)}</div>${gates[q.id]?'<div class="note">'+gates[q.id]+'</div>':''}</div>`;
+ }
+ return html;
+}
+function rules(){
+ let html='<h1>Branch map</h1><p>Every conditional screen, grouped by what unlocks it. Tap a question ID to see an example. All other questions appear for everyone in that survey.</p>';
+ for(const [k,all] of schemas.entries()){
+ html+='<h2>'+(k?'Retailer':'Consumer')+' · '+all.filter(q=>!q.show).length+' always shown</h2><div class="panel">';
+ for(const reason of new Set(all.filter(q=>q.show).map(q=>gates[q.id]))){
+ const qs=all.filter(q=>gates[q.id]===reason);
+ html+='<div class="line"><h3>'+reason+'</h3>'+qs.map(q=>{
+ const i=profiles.findIndex((p,j)=>route(j).shown.includes(q));
+ return i<0?'<p>'+q.id+' · '+q.text+'</p>':`<button onclick="choose(${i});jump('${q.id}')">${q.id} ↗</button>`
+ }).join(' ')+'</div>';
+ }
+ html+='</div>';
+ }
+ return html;
+}
+function choose(i){current=i;go(1)}
+function go(t){tab=t;draw();window.scrollTo(0,0)}
+function draw(){
+ $('nav').innerHTML=['Personas','Screens','Compare','Branches'].map((label,i)=>`<button class="${tab===i?'active':''}" onclick="go(${i})">${label}</button>`).join('');
+ $('view').innerHTML=[overview,journey,compare,rules][tab]();
+}
+draw();
+</script></html>
