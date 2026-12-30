@@ -124,6 +124,28 @@ function occasionTiles(screen,q,options,value,back,choose) {
   };
   const buttons = screen.querySelectorAll(".pick");
   const next = screen.querySelector("#next");
+  cancelRecording();
+  let extra = null, busy = false;
+  const setNext = () => { const b = screen.querySelector("#next") || extra?.box.querySelector("#other-next"); if (b) b.disabled = busy || !picked.length; };
+  // Show the text and voice follow-up only while "Other" is selected.
+  function toggleOther() {
+    if (!isOther(picked)) {
+      if (extra) { cancelRecording(); extra.box.remove(); extra = null; }
+      return;
+    }
+    if (extra) return;
+    extra = otherPanel(q.id, value => { busy = value; setNext(); });
+    screen.querySelector(".choices").after(extra.box);
+    if (!many) {
+      extra.box.insertAdjacentHTML("beforeend", '<button class="btn btn-primary" id="other-next">Continue <span>→</span></button>');
+      extra.box.querySelector("#other-next").onclick = () => {
+        if (pending || busy) return;
+        pending = true;
+        commitOther(q.id, extra.read());
+        choose(picked[0]);
+      };
+    }
+  }
   function showStars(message="") {
     if(!q.max) return;
     $("coins").innerHTML = [1,2,3].map(n=>`<b aria-hidden="true" class="${n<=picked.length?"placed":""}">★</b>`).join("")+
@@ -132,17 +154,28 @@ function occasionTiles(screen,q,options,value,back,choose) {
   showStars();
   if (many) {
     next.disabled = !picked.length;
-    next.onclick = () => choose(picked);
+    next.onclick = () => {
+      if (extra) commitOther(q.id, extra.read());
+      choose(picked);
+    };
   }
-  screen.querySelector("#back").onclick = () => { if (!pending) back(); };
+  toggleOther();
+  screen.querySelector("#back").onclick = () => { if (!pending) { cancelRecording(); back(); } };
   const exclusive = q.id==="F03" || q.id==="T05" ? unsure : q.id==="F01" ? NONE : "Nothing else";
   buttons.forEach((btn,i)=>btn.onclick = () => {
     if(pending) return;
     const label = options[i];
     if(!many) {
       picked = [label];
-      pending = true;
-      setTimeout(()=>choose(label),300);
+      if (isOther(label)) {
+        saveDraft(label);
+        toggleOther();
+        extra.box.scrollIntoView({block:"nearest"});
+      } else {
+        toggleOther();
+        pending = true;
+        setTimeout(()=>choose(label),300);
+      }
     } else {
       if (picked.includes(label)) picked = picked.filter(v=>v!==label);
       else if (q.max && picked.length>=q.max) return showStars("Remove a star first");
@@ -150,7 +183,8 @@ function occasionTiles(screen,q,options,value,back,choose) {
       else picked = [...picked.filter(v=>v!==exclusive),label];
       saveDraft(picked);
       showStars();
-      next.disabled = !picked.length;
+      toggleOther();
+      setNext();
     }
     buttons.forEach((b,j)=>b.setAttribute("aria-pressed",picked.includes(options[j])));
   });

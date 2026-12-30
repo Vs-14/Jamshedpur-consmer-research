@@ -137,6 +137,7 @@ if (!rehearsal) {
 function sync() {
   if (staleTab()) return;
   delete s.draft;
+  pruneOther(s.answers);
   if (rehearsal) return save();
   s.seq = Math.max(s.seq + 1, Date.now());
   pending[s.id] = {
@@ -186,19 +187,20 @@ function saveOpening(answers, nextStep) {
   sync();
 }
 function updateStatus() {
-  const waiting=!!pending[s.id];
+  const waiting=!!pending[s.id] || audioWaiting(s.id);
   $("status").textContent = rehearsal ? "Practice complete. No answers were sent." :
     waiting ? "Waiting to send. Reconnect and keep this page open." : "Your response has been submitted.";
   if ($("retry")) $("retry").hidden=!waiting;
   if ($("new")) $("new").disabled=waiting;
 }
 function reportStatus() {
-  if (rehearsal || !pending[s.id]) return updateStatus();
+  if (rehearsal || (!pending[s.id] && !audioWaiting(s.id))) return updateStatus();
   $("status").textContent="Sending your response…";
   if ($("new")) $("new").disabled=true;
   $("retry").hidden=true;
   $("retry").onclick=reportStatus;
   flush();
+  flushAudio();
 }
 
 function optionsFor(q) {
@@ -468,3 +470,4 @@ else if (ONE_PER_DEVICE && pending[s.id]?.status==="complete" && !s.done) {
 } else if (rebuilding && !s.done && s.current!=="welcome") opening(s.current);
 else render();
 if (Object.keys(pending).length) flush();
+flushAudio();
