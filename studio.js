@@ -164,7 +164,7 @@ function blendResult(screen,picks,edit,restart){
     <p>${insight}</p>
     <button class="previous" id="edit-mix">Change my choices</button></div>
     <h3>Thanks for sharing!</h3>
-    <p class="note">Preview complete. No answers were sent.</p>
+    <p class="note" id="status" role="status"></p>
     <div class="actions"><button class="btn btn-primary" id="new">New response <span>→</span></button></div>`);
   fillMix(screen,picks);
   $("edit-mix").onclick=edit;

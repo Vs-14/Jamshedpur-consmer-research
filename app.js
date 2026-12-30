@@ -1,16 +1,28 @@
 /* Measure recall before showing any brand marks. */
-const CONFIG = { SHEETS_ENDPOINT: "", STUDY_VERSION: "v7.0" };
+const CONFIG = { SHEETS_ENDPOINT: "https://script.google.com/macros/s/AKfycby0Ia0LjEqm50OF7OoITJ9z7MRnp9WrdfsiIheL6ztO20GgMi-Ho77WO3is0pniHbYG/exec", STUDY_VERSION: "v7.0" };
 const retail = new URLSearchParams(location.search).get("role") === "retailer";
 const rebuilding = !retail && new URLSearchParams(location.search).get("preview") !== "full";
 const role = retail ? "retailer" : "consumer";
-const KEY = (retail ? "ef_v8_" : "ef_v7_") + role + (CONFIG.SHEETS_ENDPOINT ? "" : "_preview");
+const KEY = "ef_v7_" + role + (CONFIG.SHEETS_ENDPOINT ? "" : "_preview");
 const QUEUE = "ef_v7_queue";
+const DEVICE = "ef_device_id";
+const FIELDWORKER = (new URLSearchParams(location.search).get("fw") || "").slice(0, 20);
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
 
-const fresh = () => ({ id: "EF-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7),  startedAt: new Date().toISOString(), answers: {}, orders: {stories:shuffle(SCENES.map(row=>row[0]))}, ms: {}, current: "welcome", seq: 0, done: false });
+/* A random ID kept in this browser. It marks the phone, not the person. */
+const deviceId = (() => {
+  let id = store.get(DEVICE);
+  if (!id) { id = "DV-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8); store.set(DEVICE, id); }
+  return id;
+})();
+/* Consumers get one row per phone. Retailer interviews and ?test links get a new row each time. */
+const ONE_PER_DEVICE = !retail && !new URLSearchParams(location.search).has("test");
+const DONE = "ef_done";
+const newId = () => "EF-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
+const fresh = () => ({ id: ONE_PER_DEVICE ? "EF-" + deviceId.slice(3) : newId(), startedAt: new Date().toISOString(), answers: {}, orders: {stories:shuffle(SCENES.map(row=>row[0]))}, ms: {}, current: "welcome", seq: 0, done: false });
 let s = rebuilding ? fresh() : store.get(KEY) || fresh();
 let questions = questionnaire(retail,s.orders.stories);
 const save = () => { if(!rebuilding) store.set(KEY, s); };
@@ -20,7 +32,9 @@ const shownGames = new Set();
 let firstRecall;
 function continuePreview(answers, back, avatar) {
   returnToGlue = back;
-  s = fresh();
+  // Keep the same response ID, so this person stays on one row.
+  const { id, startedAt, seq } = s;
+  s = Object.assign(fresh(), { id, startedAt, seq });
   s.answers = answers;
   s.orders.stories = ["S1","S2"];
   const products = Object.keys(packPhotos);
@@ -86,28 +100,42 @@ function segment(a) {
 
 /* Each send carries the full record, so retries and partial responses are safe. */
 let sending = Promise.resolve();
-function sync() {
-  if (rebuilding || !CONFIG.SHEETS_ENDPOINT) return save();
-  const answers = {};
-  visible().forEach(q => { if (q.id in s.answers) answers[q.id] = s.answers[q.id]; });
-  const queue = store.get(QUEUE) || {};
-  queue[s.id] = { participantId: s.id, studyVersion: CONFIG.STUDY_VERSION, role, seq: ++s.seq, status: s.done ? "complete" : "partial", lastQuestion: s.current, startedAt: s.startedAt, updatedAt: new Date().toISOString(), segment: segment(answers), packShown: "K01" in answers, replays: s.replays || {}, reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches, answers, ms: s.ms, orders: s.orders };
-  store.set(QUEUE, queue); save();
+// Unsent rows stay in memory and are copied to storage, so they survive a reload.
+const pending = store.get(QUEUE) || {};
+function sync(at) {
+  save();
+  if (ONE_PER_DEVICE && s.done) store.set(DONE, true);
+  if (!CONFIG.SHEETS_ENDPOINT) return;
+  const answers = { ...s.answers };
+  pending[s.id] = { participantId: s.id, deviceId, fieldworker: FIELDWORKER, studyVersion: CONFIG.STUDY_VERSION, role, seq: (s.seq = Math.max(s.seq + 1, Date.now())), status: s.done ? "complete" : "partial", lastQuestion: s.done ? "END" : at || s.current, startedAt: s.startedAt, updatedAt: new Date().toISOString(), answers };
+  store.set(QUEUE, pending);
   return flush();
 }
 function flush() {
   return (sending = sending.then(async () => {
-    if (rebuilding || !CONFIG.SHEETS_ENDPOINT) return false;
-    for (const [id, record] of Object.entries(store.get(QUEUE) || {})) {
+    if (!CONFIG.SHEETS_ENDPOINT) return false;
+    for (const [id, record] of Object.entries(pending)) {
       try {
-        const res = await fetch(CONFIG.SHEETS_ENDPOINT, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(record) });
+        const res = await fetch(CONFIG.SHEETS_ENDPOINT, { method: "POST", keepalive: true, headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(record) });
         if (!(await res.json()).ok) return false;
-        const q = store.get(QUEUE) || {};
-        if (q[id] && q[id].seq === record.seq) { delete q[id]; store.set(QUEUE, q); }
+        // A newer answer may have arrived while this one was sending.
+        if (pending[id] && pending[id].seq === record.seq) { delete pending[id]; store.set(QUEUE, pending); }
       } catch (e) { return false; }
     }
     return true;
   }));
+}
+/* Called by the four opening screens, before the main questions start. */
+function saveOpening(answers, nextStep) {
+  Object.assign(s.answers, answers);
+  sync(nextStep); // leave s.current alone until that screen is really drawn
+}
+function reportStatus() {
+  const status = $("status"), id = s.id;
+  if (!status) return;
+  if (!CONFIG.SHEETS_ENDPOINT) { status.textContent = "Preview complete. No answers were sent."; return; }
+  status.textContent = "Sending your response…";
+  flush().then(() => { status.textContent = pending[id] ? "Not sent yet. Keep this page open with internet on." : "Your response has been submitted."; });
 }
 
 function optionsFor(q) {
@@ -118,11 +146,10 @@ function optionsFor(q) {
 }
 
 function render() {
-  $("screen").classList.toggle("shop",retail);
   const welcome = s.current === "welcome";
   if (welcome) {
-    $("screen").innerHTML = `<div class="cover">${retail ? shopScene("welcome") : illustration("welcome")}</div>
-      ${retail ? `<small>Shopkeeper interview</small><h1>Behind the counter</h1><p>Tell us what you stock, what customers ask for and what they buy. Please leave out names.</p>` : `<small>Everyday life · ${rebuilding?2:3} mini stories</small>
+    $("screen").innerHTML = `<div class="cover">${illustration("welcome")}</div>
+      ${retail ? `<small>Shopkeeper interview</small><h1>Behind the counter</h1><p>Tell us what customers ask for and what you keep in stock. No customer names, please.</p>` : `<small>Everyday life · ${rebuilding?2:3} mini stories</small>
       <h1>What would you do?</h1>
       <p>Tell us about the things you make, decorate or repair. Then choose what you’d do in ${rebuilding?"two":"three"} short stories. There are no right answers.</p>`}
       <button id="start" class="btn btn-primary">Let's begin <span>→</span></button>
@@ -132,9 +159,9 @@ function render() {
         // Revisiting the glue-use question is still part of the same response.
         firstRecall=undefined;
         shownGames.clear();
-        return startOpening($("screen"), () => { s = fresh(); render(); }, continuePreview);
+        s = fresh();
+        return startOpening($("screen"), () => { render(); }, continuePreview);
       }
-      if(retail && !s.answers.T01) shownGames.clear();
       s.current = questions[0].id;
       s.startedAt = new Date().toISOString();
       sync();
@@ -153,7 +180,6 @@ function render() {
       if (rebuilding && ["L01","L09","L02","L03"].includes(q.id)) {
         for(const item of questions) if(item.sec==="fevibond") delete s.answers[item.id];
       }
-      if(retail && q.id==="T02") delete s.answers.T10;
       // A changed answer can change the meaning of later answers in this section.
       for (const later of questions.slice(questions.indexOf(q)+1)) {
         if (later.sec !== q.sec) break;
@@ -174,11 +200,7 @@ function render() {
     if (!rebuilding && q.id==="P04" && !drafts.P04.includes(s.answers.P05)) delete s.answers.P05;
     const next = screens(visible()), j = next.findIndex(x => x.id === q.id) + 1;
     if (j < next.length) s.current = next[j].id; else s.done = true;
-    if(retail && q.id==="T15" && !["Other",unsure].includes(s.answers.T15) && !shownGames.has("bag")){
-      shownGames.add("bag");
-      sync();
-      return bagPurchase($("screen"),s.answers.T15,render);
-    }
+    sync(); // save first, so an answer is kept even if they leave during a game
     const game = q.id==="S1p" ? "shoe" : q.id==="S2p" ? "photo" :
       q.id==="L03" ? (s.answers.L01==="Repair" ? "shoe" : "photo") : null;
     if (rebuilding && game && !shownGames.has(game)) {
@@ -190,11 +212,10 @@ function render() {
         render();
       });
     }
-    sync(); render(); window.scrollTo(0, 0);
+    render(); window.scrollTo(0, 0);
   }
   function previousTile() {
     keepTime();
-    if(retail){ s.current=i ? list[i-1].id : "welcome"; save(); render(); window.scrollTo(0,0); return; }
     if (!i || (rebuilding && q.id==="F01")) {
       returnToGlue();
       return;
@@ -202,7 +223,6 @@ function render() {
     s.current = list[i-1].id;
     render();
   }
-  if(retail) return retailerTiles($("screen"), q, optionsFor(q), value, s.answers, previousTile, choice=>advance({[q.id]:choice},[]));
   if (rebuilding) {
     const choose=choice=>advance({[q.id]:choice},[]);
     const screen=$("screen");
@@ -333,18 +353,17 @@ function render() {
 }
 
 function thanks() {
-  if(rebuilding) return blendResult($("screen"),s.answers.P04,()=>{
-    s.done=false; s.current="P04"; render();
-  },()=>{s=fresh();render();});
+  if(rebuilding) {
+    blendResult($("screen"),s.answers.P04,()=>{
+      s.done=false; s.current="P04"; render();
+    },()=>{s=fresh();s.current="welcome";render();});
+    if (ONE_PER_DEVICE) $("new").remove();
+    return reportStatus();
+  }
   window.scrollTo(0, 0);
   $("screen").onchange = null;
   $("screen").oninput = null;
-  $("screen").innerHTML = `${retail ? shopReceipt(s.answers) : passport(s.answers) + `<small>${rebuilding?2:3} stories complete</small><h2>${profileTitle(s.answers)}</h2><p>Your top pick was <strong>${esc(s.answers.P05 || s.answers.P04[0])}</strong>.</p>`}<h1>Thanks for sharing!</h1><p class="note" id="status">Sending your response…</p><div class="actions"><button class="btn btn-secondary" id="retry">Retry sending</button><button class="btn btn-primary" id="new">New response</button></div>`;
-  if(retail){
-    const title=$("screen").querySelector("h1");
-    title.tabIndex=-1;
-    title.focus({preventScroll:true});
-  }
+  $("screen").innerHTML = `${retail ? "" : passport(s.answers) + `<small>${rebuilding?2:3} stories complete</small><h2>${profileTitle(s.answers)}</h2><p>Your top pick was <strong>${esc(s.answers.P05 || s.answers.P04[0])}</strong>.</p>`}<h1>Thanks for sharing!</h1><p class="note" id="status">Sending your response…</p><div class="actions"><button class="btn btn-secondary" id="retry">Retry sending</button><button class="btn btn-primary" id="new">New response</button></div>`;
   $("new").onclick = () => {
     s = fresh();
     questions = questionnaire(retail,s.orders.stories);
@@ -352,17 +371,20 @@ function thanks() {
     render();
     window.scrollTo(0, 0);
   };
-  if (rebuilding || !CONFIG.SHEETS_ENDPOINT) {
+  if (!CONFIG.SHEETS_ENDPOINT) {
     $("status").textContent = "Preview complete. No answers were sent.";
     $("retry").hidden = true;
     return;
   }
   const status = $("status"), id = s.id;
-  const report = p => p.then(ok => { status.textContent = ok && !(store.get(QUEUE) || {})[id] ? "Your response has been submitted." : "Not sent yet. Please check your internet and tap Retry."; });
+  const report = p => p.then(ok => { status.textContent = ok && !pending[id] ? "Your response has been submitted." : "Not sent yet. Please check your internet and tap Retry."; });
   report(flush());
   $("retry").onclick = () => report(flush());
 
 }
 
-if(!rebuilding) window.addEventListener("online", flush);
-render();
+window.addEventListener("online", flush);
+setInterval(() => { if (Object.keys(pending).length) flush(); }, 15000);
+flush(); // send anything left over from an earlier visit
+if (ONE_PER_DEVICE && store.get(DONE)) $("screen").innerHTML = "<h1>Thanks!</h1><p>This phone has already completed the survey.</p>";
+else render();

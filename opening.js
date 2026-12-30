@@ -1,4 +1,4 @@
-// This preview keeps its answers in memory only.
+// Each opening answer is sent to the sheet through saveOpening() in app.js.
 function startOpening(screen, welcome, proceed) {
   const house = `<path fill="#fffaf0" d="M22 46v34h56V46L50 21Z"/>
     <path fill="#ff785b" d="M65 28V15h10v24M10 48 50 13l40 35-7 8-33-28-33 28z"/>
@@ -97,7 +97,10 @@ function startOpening(screen, welcome, proceed) {
     if(local){
       const next=screen.querySelector("#next");
       next.disabled=!ties.size;
-      next.onclick=()=>show(index+1);
+      next.onclick=()=>{
+        saveOpening({D00:[...ties].map(i=>step.options[i])},steps[index+1].key);
+        show(index+1);
+      };
       buttons.forEach((button,i)=>button.onclick=()=>{
         const none=step.options.length-1;
         if(ties.has(i)) ties.delete(i);
@@ -116,6 +119,9 @@ function startOpening(screen, welcome, proceed) {
         answers[index]=i;
         buttons.forEach((b,j)=>b.setAttribute("aria-pressed",i===j));
         pending=true;
+        if(step.key==="gender") saveOpening({D02:["Man","Woman","Prefer not to say"][i]},"age");
+        if(step.key==="age") saveOpening({D01:i===0?"Below 13":i===7?"65 and above":step.options[i]},"place");
+        if(step.key==="glue") saveOpening({U01:step.options[i]},"R01");
         if(scene){
           playGlue(scene,i===0,()=>{
             screen.classList.remove("opening");
