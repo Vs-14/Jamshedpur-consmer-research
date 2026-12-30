@@ -59,10 +59,11 @@ function startOpening(screen, welcome, proceed) {
       art:[house,cap,work,'<circle cx="50" cy="50" r="35" fill="ivory"/><path d="M26 26L74 74"/>']},
     {key:"glue", title:"Have you used glue in the last 12 months?", options:["Yes","No"]}
   ];
-  const answers = [];
+  const answers = s.opening ??= [];
   let pending = false;
 
   function show(index) {
+    if (staleTab()) return;
     pending = false;
     if (index < 0) {
       screen.classList.remove("opening");
@@ -71,6 +72,8 @@ function startOpening(screen, welcome, proceed) {
       return;
     }
     const step = steps[index];
+    s.current=step.key;
+    save();
     screen.classList.add("opening");
     const local = step.key==="place";
     const ties = new Set(local ? answers[index] : []);
@@ -110,6 +113,7 @@ function startOpening(screen, welcome, proceed) {
           ties.add(i);
         }
         answers[index]=[...ties];
+        save();
         buttons.forEach((b,j)=>b.setAttribute("aria-pressed",ties.has(j)));
         next.disabled=!ties.size;
       });
@@ -125,13 +129,7 @@ function startOpening(screen, welcome, proceed) {
         if(scene){
           playGlue(scene,i===0,()=>{
             screen.classList.remove("opening");
-            const [gender,age,place] = answers;
-            proceed({
-              D02:["Man","Woman","Prefer not to say"][gender],
-              D01:age===0?"Below 13":age===7?"65 and above":steps[1].options[age],
-              D00:place.map(i=>steps[2].options[i]),
-              U01:step.options[i]
-            },()=>show(index),[gender,age,...stages[age]]);
+            proceed([answers[0],answers[1],...stages[answers[1]]]);
           });
         } else {
           setTimeout(()=>show(index+1),300);
@@ -141,5 +139,7 @@ function startOpening(screen, welcome, proceed) {
     screen.querySelector("h2").focus({preventScroll:true});
     window.scrollTo(0,0);
   }
-  show(0);
+  const index=steps.findIndex(step=>step.key===s.current);
+  if (index>=0) show(index);
+  else proceed([answers[0],answers[1],...stages[answers[1]]]);
 }

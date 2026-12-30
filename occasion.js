@@ -148,6 +148,7 @@ function occasionTiles(screen,q,options,value,back,choose) {
       else if (q.max && picked.length>=q.max) return showStars("Remove a star first");
       else if (label===exclusive) picked = [label];
       else picked = [...picked.filter(v=>v!==exclusive),label];
+      saveDraft(picked);
       showStars();
       next.disabled = !picked.length;
     }
@@ -183,8 +184,8 @@ function usageTiles(screen, groups, answers, back, submit,correctPack) {
       buttons.forEach((button,i)=>button.setAttribute("aria-pressed",q.options[i]===label));
       next.disabled = !groups.every(item=>drafts[item.id]);
     }
-    buttons.forEach((button,i)=>button.onclick=()=>select(q.options[i]));
-    select(answers[q.id]);
+    buttons.forEach((button,i)=>button.onclick=()=>{select(q.options[i]);saveDraft(drafts); });
+    select((s.draft?.value ?? answers)[q.id]);
   });
   $("change-pack").onclick = correctPack;
   $("back").onclick = back;

@@ -40,7 +40,8 @@ function recallTiles(screen,q,back,choose){
     $("brand-entry").hidden=false;input.focus();
   };
   buttons[1].onclick=()=>choose(q.options[1]);
-  input.oninput=()=>$("next").disabled=!input.value.trim();
+  input.oninput=()=>{saveDraft(input.value);$("next").disabled=!input.value.trim();};
+  if(s.draft){buttons[0].click();input.value=s.draft.value;input.oninput();}
   $("brand-entry").onsubmit=e=>{e.preventDefault();if(input.value.trim())choose(input.value.trim());};
 }
 
@@ -70,6 +71,7 @@ function priceTiles(screen,q,value,choose) {
     <div class="actions"><button class="btn btn-primary" id="next" disabled>Continue <span>→</span></button></div>`);
   function update(){
     $("total").textContent="₹"+total.toLocaleString("en-IN");
+    saveDraft("₹"+total);
     $("clear-price").hidden=!total;
     $("next").disabled=!total;
   }
@@ -111,7 +113,7 @@ function fillMix(root,picks){
   });
 }
 function blendTiles(screen,options,back,choose){
-  const picks=[...(s.answers.P04||[])];
+  const picks=[...(s.draft?.value ?? s.answers.P04 ?? [])];
   let locked=false;
   prepare(screen,`<div class="blender"><h2 tabindex="-1" id="prompt">Build your ideal glue</h2>
     <p>Pick three things that matter most. Tap again to swap a choice.</p>
@@ -122,6 +124,7 @@ function blendTiles(screen,options,back,choose){
     <button class="btn btn-primary" id="show-mix" hidden>See my glue</button></div>`,()=>{if(!locked)back();});
   const buttons=screen.querySelectorAll(".mix-options button");
   function update(editing=false){
+    saveDraft(picks);
     fillMix(screen,picks);
     buttons.forEach((b,i)=>b.setAttribute("aria-pressed",picks.includes(options[i])));
     $("mix-status").textContent=editing && picks.length===3?"Tap a selected tile to replace it.":"";

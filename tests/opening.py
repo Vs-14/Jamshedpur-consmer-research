@@ -35,7 +35,8 @@ with sync_playwright() as w:
         page=browser.new_page(viewport={'width':width,'height':height},has_touch=True,
                               reduced_motion='reduce' if width==320 else 'no-preference')
         page.set_default_timeout(20000)
-        page.goto(os.getenv("SURVEY_URL","http://127.0.0.1:8080/"))
+        page.route("https://script.google.com/**",lambda r:r.abort())
+        page.goto(os.getenv("SURVEY_URL","http://127.0.0.1:8080/")+"?test")
         page.tap("#start")
         for group,n in [('gender',3),('age',8),('place',4)]:
             page.wait_for_selector('.'+group)
@@ -62,7 +63,7 @@ with sync_playwright() as w:
         assert page.locator(".place [aria-pressed=true]").count()==2
         page.tap("#next")
         def wait(q):
-            page.wait_for_function('id=>s.current===id && !document.querySelector(".apply-game")',arg=q)
+            page.wait_for_function('id=>s.current===id && !document.querySelector(".apply-game,.glue-scene")',arg=q)
             assert not page.locator('.dots,progress,.progress-track,[role=progressbar]').count()
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
             assert not page.locator(".pick").filter(has_text='undefined').count()
@@ -185,6 +186,6 @@ with sync_playwright() as w:
         assert page.evaluate('s.done && s.answers.P04.length===3')
         page.tap("#new")
         assert page.is_visible("#start")
-        assert page.evaluate('!localStorage.length')
+        assert page.evaluate('!store.get(DONE) && !Object.keys(s.answers).length')
         page.close()
         print(width,'passed',flush=True)

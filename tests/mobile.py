@@ -1,7 +1,8 @@
 """Run every guide persona through the preview DOM at phone width."""
 from playwright.sync_api import sync_playwright
 
-URL = "http://localhost:8080/"
+import os
+URL = os.getenv("SURVEY_URL","http://localhost:8080/")
 with sync_playwright() as w:
     browser = w.chromium.launch(executable_path="/usr/bin/chromium", args=["--no-sandbox"])
     guide = browser.new_page()
@@ -15,7 +16,8 @@ with sync_playwright() as w:
         errors = []
         page.on("pageerror",lambda error:errors.append(str(error)))
         page.set_default_timeout(25000)
-        page.goto(URL + ("?role=retailer" if case["retail"] else "?preview=full"))
+        page.route("https://script.google.com/**",lambda r:r.abort())
+        page.goto(URL + ("?test&role=retailer" if case["retail"] else "?preview=full"))
         page.wait_for_selector("#start")
         page.evaluate("s.orders.stories=['S1','S2','S3']; questions=questionnaire(retail,s.orders.stories)")
         page.click("#start")

@@ -3,8 +3,12 @@ const CONFIG = { SHEETS_ENDPOINT: "https://script.google.com/macros/s/AKfycby0Ia
 const retail = new URLSearchParams(location.search).get("role") === "retailer";
 const rebuilding = !retail && new URLSearchParams(location.search).get("preview") !== "full";
 const role = retail ? "retailer" : "consumer";
-const KEY = "ef_v7_" + role + (CONFIG.SHEETS_ENDPOINT ? "" : "_preview");
-const QUEUE = "ef_v7_queue";
+// Rehearsals must never write to the live sheet or reuse a personal draft.
+const rehearsal = new URLSearchParams(location.search).has("test") || (!retail && !rebuilding);
+if (rehearsal) CONFIG.SHEETS_ENDPOINT = "";
+const KEY = rehearsal ? "ef_demo_" + (rebuilding ? "stories" : role) :
+  retail ? "ef_v7_retailer" : "ef_v7_personal";
+const QUEUE = "ef_outbox_" + role;
 const DEVICE = "ef_device_id";
 const FIELDWORKER = (new URLSearchParams(location.search).get("fw") || "").slice(0, 20);
 const $ = id => document.getElementById(id);
@@ -12,30 +16,50 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;"
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
 
-/* A random ID kept in this browser. It marks the phone, not the person. */
+/* A random browser identifier. It does not identify a physical phone. */
 const deviceId = (() => {
   let id = store.get(DEVICE);
   if (!id) { id = "DV-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8); store.set(DEVICE, id); }
   return id;
 })();
-/* Consumers get one row per phone. Retailer interviews and ?test links get a new row each time. */
-const ONE_PER_DEVICE = !retail && !new URLSearchParams(location.search).has("test");
+const ONE_PER_DEVICE = !retail && !rehearsal;
 const DONE = "ef_done";
 const newId = () => "EF-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
-const fresh = () => ({ id: ONE_PER_DEVICE ? "EF-" + deviceId.slice(3) : newId(), startedAt: new Date().toISOString(), answers: {}, orders: {stories:shuffle(SCENES.map(row=>row[0]))}, ms: {}, current: "welcome", seq: 0, done: false });
-let s = rebuilding ? fresh() : store.get(KEY) || fresh();
+const fresh = () => ({ fieldworker: FIELDWORKER, id: ONE_PER_DEVICE ? "EF-" + deviceId.slice(3) : newId(), startedAt: new Date().toISOString(), answers: {}, orders: {stories:shuffle(SCENES.map(row=>row[0]))}, ms: {}, current: "welcome", seq: 0, done: false });
+let s = store.get(KEY) || fresh();
+s.fieldworker ??= FIELDWORKER;
 let questions = questionnaire(retail,s.orders.stories);
-const save = () => { if(!rebuilding) store.set(KEY, s); };
-let returnToGlue;
-// Temporary navigation guard only. Never added to a survey record.
-const shownGames = new Set();
-let firstRecall;
-function continuePreview(answers, back, avatar) {
-  returnToGlue = back;
-  // Keep the same response ID, so this person stays on one row.
-  const { id, startedAt, seq } = s;
-  s = Object.assign(fresh(), { id, startedAt, seq });
-  s.answers = answers;
+const shownGames = new Set(s.games || []);
+// A tab left open must not overwrite a newer response from this browser.
+function staleTab() {
+  if (!ONE_PER_DEVICE) return false;
+  if (store.get(DONE) && !s.editing) {
+    lockedScreen();
+    return true;
+  }
+  const latest = store.get(KEY);
+  if (latest && latest.seq > s.seq) {
+    $("screen").innerHTML = '<h2>Survey open in another tab</h2><p>Continue there or reload to resume the latest answers.</p>';
+    return true;
+  }
+  return false;
+}
+function save() {
+  if (staleTab()) return;
+  if (ONE_PER_DEVICE && store.get(DONE) && s.editing && !s.done) return;
+  s.games = [...shownGames];
+  store.set(KEY, s);
+}
+function saveDraft(value) {
+  s.draft = {question:s.current, value};
+  save();
+}
+function opening(step) {
+  s.current = step;
+  startOpening($("screen"), () => { s.current="welcome"; save(); render(); }, continuePreview);
+}
+function continuePreview(avatar) {
+  const answers = s.answers;
   s.orders.stories = ["S1","S2"];
   const products = Object.keys(packPhotos);
   const brands = Object.keys(brandMarks);
@@ -82,8 +106,6 @@ function continuePreview(answers, back, avatar) {
     Q("W01","price","What’s the most you’d pay for a 50 ml tube of multipurpose glue?",[10,20,50,100]),
     original("P04",{text:"Build your ideal glue",options:Object.keys(formula),random:6,max:3})
   ];
-  if(firstRecall!==undefined)s.answers.R01=firstRecall;
-  s.current = firstRecall===undefined?"R01":"F01";
   render();
 }
 function screens(list) {
@@ -100,15 +122,30 @@ function segment(a) {
 
 /* Each send carries the full record, so retries and partial responses are safe. */
 let sending = Promise.resolve();
-// Unsent rows stay in memory and are copied to storage, so they survive a reload.
-const pending = store.get(QUEUE) || {};
-function sync(at) {
+// Keep retail and consumer retries independent. Preserve queued v7 submissions.
+const pending = rehearsal ? {} : store.get(QUEUE) || {};
+if (!rehearsal) {
+  const legacy = store.get("ef_v7_queue") || {};
+  for (const [id,record] of Object.entries(legacy)) {
+    if (record.role !== role) continue;
+    if (!pending[id] || pending[id].seq < record.seq) pending[id] = record;
+    delete legacy[id];
+  }
+  store.set(QUEUE,pending);
+  if (store.get(QUEUE)) store.set("ef_v7_queue",legacy);
+}
+function sync() {
+  if (staleTab()) return;
+  delete s.draft;
+  if (rehearsal) return save();
+  s.seq = Math.max(s.seq + 1, Date.now());
+  pending[s.id] = {
+    participantId:s.id, deviceId, fieldworker:s.fieldworker, studyVersion:CONFIG.STUDY_VERSION,
+    role, seq:s.seq, status:s.done ? "complete" : "partial", lastQuestion:s.done ? "END" : s.current,
+    startedAt:s.startedAt, updatedAt:new Date().toISOString(), answers:{...s.answers}
+  };
+  store.set(QUEUE,pending);
   save();
-  if (ONE_PER_DEVICE && s.done) store.set(DONE, true);
-  if (!CONFIG.SHEETS_ENDPOINT) return;
-  const answers = { ...s.answers };
-  pending[s.id] = { participantId: s.id, deviceId, fieldworker: FIELDWORKER, studyVersion: CONFIG.STUDY_VERSION, role, seq: (s.seq = Math.max(s.seq + 1, Date.now())), status: s.done ? "complete" : "partial", lastQuestion: s.done ? "END" : at || s.current, startedAt: s.startedAt, updatedAt: new Date().toISOString(), answers };
-  store.set(QUEUE, pending);
   return flush();
 }
 function flush() {
@@ -116,26 +153,52 @@ function flush() {
     if (!CONFIG.SHEETS_ENDPOINT) return false;
     for (const [id, record] of Object.entries(pending)) {
       try {
-        const res = await fetch(CONFIG.SHEETS_ENDPOINT, { method: "POST", keepalive: true, headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(record) });
-        if (!(await res.json()).ok) return false;
-        // A newer answer may have arrived while this one was sending.
-        if (pending[id] && pending[id].seq === record.seq) { delete pending[id]; store.set(QUEUE, pending); }
-      } catch (e) { return false; }
+        const res = await fetch(CONFIG.SHEETS_ENDPOINT, { method: "POST", signal: AbortSignal.timeout?.(30000), keepalive: true, headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(record) });
+        if (!res.ok || (await res.json()).ok !== true) continue;
+        if (pending[id]?.seq !== record.seq) continue;
+        const queued = store.get(QUEUE) || {};
+        if (queued[id]?.seq > record.seq) {
+          delete pending[id];
+          continue;
+        }
+        if (ONE_PER_DEVICE && id===s.id && record.status==="complete") {
+          store.set(DONE,true);
+          store.del(KEY);
+        }
+        delete pending[id];
+        delete queued[id];
+        store.set(QUEUE,queued);
+      } catch (e) { /* A later online event or manual retry will resend this snapshot. */ }
     }
-    return true;
+    if ($("status")) updateStatus();
+    return !Object.keys(pending).length;
   }));
 }
 /* Called by the four opening screens, before the main questions start. */
 function saveOpening(answers, nextStep) {
+  if (staleTab()) return;
+  if (answers.U01 && answers.U01 !== s.answers.U01) {
+    const {D00,D01,D02,R01}=s.answers;
+    s.answers={D00,D01,D02,R01};
+  }
   Object.assign(s.answers, answers);
-  sync(nextStep); // leave s.current alone until that screen is really drawn
+  s.current = nextStep==="R01" && s.answers.R01!==undefined ? "F01" : nextStep;
+  sync();
+}
+function updateStatus() {
+  const waiting=!!pending[s.id];
+  $("status").textContent = rehearsal ? "Practice complete. No answers were sent." :
+    waiting ? "Waiting to send. Reconnect and keep this page open." : "Your response has been submitted.";
+  if ($("retry")) $("retry").hidden=!waiting;
+  if ($("new")) $("new").disabled=waiting;
 }
 function reportStatus() {
-  const status = $("status"), id = s.id;
-  if (!status) return;
-  if (!CONFIG.SHEETS_ENDPOINT) { status.textContent = "Preview complete. No answers were sent."; return; }
-  status.textContent = "Sending your response…";
-  flush().then(() => { status.textContent = pending[id] ? "Not sent yet. Keep this page open with internet on." : "Your response has been submitted."; });
+  if (rehearsal || !pending[s.id]) return updateStatus();
+  $("status").textContent="Sending your response…";
+  if ($("new")) $("new").disabled=true;
+  $("retry").hidden=true;
+  $("retry").onclick=reportStatus;
+  flush();
 }
 
 function optionsFor(q) {
@@ -146,9 +209,10 @@ function optionsFor(q) {
 }
 
 function render() {
+  $("screen").classList.toggle("shop",retail);
   const welcome = s.current === "welcome";
   if (welcome) {
-    $("screen").innerHTML = `<div class="cover">${illustration("welcome")}</div>
+    $("screen").innerHTML = `<div class="cover">${retail ? shopScene("welcome") : illustration("welcome")}</div>
       ${retail ? `<small>Shopkeeper interview</small><h1>Behind the counter</h1><p>Tell us what customers ask for and what you keep in stock. No customer names, please.</p>` : `<small>Everyday life · ${rebuilding?2:3} mini stories</small>
       <h1>What would you do?</h1>
       <p>Tell us about the things you make, decorate or repair. Then choose what you’d do in ${rebuilding?"two":"three"} short stories. There are no right answers.</p>`}
@@ -156,11 +220,7 @@ function render() {
       <p class="note">Taking part is voluntary. You can stop anytime. ${CONFIG.SHEETS_ENDPOINT ? "We save your answers as you go, including incomplete responses." : "Preview only. Answers stay in this browser."} Please leave out personal details.</p>`;
     $("start").onclick = () => {
       if (rebuilding) {
-        // Revisiting the glue-use question is still part of the same response.
-        firstRecall=undefined;
-        shownGames.clear();
-        s = fresh();
-        return startOpening($("screen"), () => { render(); }, continuePreview);
+        return opening("gender");
       }
       s.current = questions[0].id;
       s.startedAt = new Date().toISOString();
@@ -170,16 +230,22 @@ function render() {
     return;
   }
   if (s.done) return thanks();
+  if (staleTab()) return;
   const list = screens(visible());
   let i = list.findIndex(q => q.id === s.current);
   if (i < 0) { i = 0; s.current = list[0].id; }
-  const q = list[i], value = s.answers[q.id], shownAt = Date.now();
+  const q = list[i];
+  if (s.draft?.question!==q.id) delete s.draft;
+  if (retail || rebuilding) { optionsFor(q); save(); }
+  const value = s.draft?.value ?? s.answers[q.id], shownAt = Date.now();
   const keepTime = () => { s.ms[q.id] = (s.ms[q.id] || 0) + Date.now() - shownAt; };
   function advance(drafts, children) {
+    if (staleTab()) return;
     if ([q,...children].some(item=>JSON.stringify(s.answers[item.id])!==JSON.stringify(drafts[item.id]))) {
       if (rebuilding && ["L01","L09","L02","L03"].includes(q.id)) {
         for(const item of questions) if(item.sec==="fevibond") delete s.answers[item.id];
       }
+      if (retail && q.id==="T02") delete s.answers.T10;
       // A changed answer can change the meaning of later answers in this section.
       for (const later of questions.slice(questions.indexOf(q)+1)) {
         if (later.sec !== q.sec) break;
@@ -201,6 +267,11 @@ function render() {
     const next = screens(visible()), j = next.findIndex(x => x.id === q.id) + 1;
     if (j < next.length) s.current = next[j].id; else s.done = true;
     sync(); // save first, so an answer is kept even if they leave during a game
+    if(retail && q.id==="T15" && !["Other",unsure].includes(s.answers.T15) && !shownGames.has("bag")){
+      shownGames.add("bag");
+      save();
+      return bagPurchase($("screen"),s.answers.T15,render);
+    }
     const game = q.id==="S1p" ? "shoe" : q.id==="S2p" ? "photo" :
       q.id==="L03" ? (s.answers.L01==="Repair" ? "shoe" : "photo") : null;
     if (rebuilding && game && !shownGames.has(game)) {
@@ -216,20 +287,22 @@ function render() {
   }
   function previousTile() {
     keepTime();
+    if(retail && !i){ s.current="welcome"; save(); render(); return; }
     if (!i || (rebuilding && q.id==="F01")) {
-      returnToGlue();
+      opening("glue");
       return;
     }
     s.current = list[i-1].id;
     render();
   }
+  if(retail) return retailerTiles($("screen"),q,optionsFor(q),value,s.answers,previousTile,choice=>advance({[q.id]:choice},[]));
   if (rebuilding) {
     const choose=choice=>advance({[q.id]:choice},[]);
     const screen=$("screen");
     const correctPack=()=>{ keepTime(); s.current="L03"; render(); };
-    if(q.id==="R01") return recallTiles(screen,q,previousTile,label=>{firstRecall=label;choose(label);});
+    if(q.id==="R01") return recallTiles(screen,q,previousTile,choose);
     if(q.id==="W01") return priceTiles(screen,q,value,choose);
-    if(q.id==="P04") return blendTiles(screen,optionsFor(q),previousTile,choose);
+    if(q.id==="P04") return blendTiles(screen,optionsFor(q),s.editing ? ()=>{delete s.draft;s.done=true;render();} : previousTile,choose);
     if(q.id==="F04"){
       const confirmation=questions.find(item=>item.id==="F19");
       const pack=s.answers.L03;
@@ -331,7 +404,7 @@ function render() {
   if (canBack) $("back").onclick = () => {
     if(i===0){
       $("screen").oninput = $("screen").onchange = null;
-      returnToGlue();
+      s.current="welcome"; render();
       return;
     }
     keepTime(); s.current = list[i - 1].id; save(); render();
@@ -355,36 +428,43 @@ function render() {
 function thanks() {
   if(rebuilding) {
     blendResult($("screen"),s.answers.P04,()=>{
-      s.done=false; s.current="P04"; render();
-    },()=>{s=fresh();s.current="welcome";render();});
+      s.editing=true; s.done=false; s.current="P04"; render();
+    },()=>{shownGames.clear();s=fresh();save();render();});
     if (ONE_PER_DEVICE) $("new").remove();
+    $("status").insertAdjacentHTML("afterend",'<button class="btn btn-secondary" id="retry" hidden>Retry sending</button>');
     return reportStatus();
   }
   window.scrollTo(0, 0);
   $("screen").onchange = null;
   $("screen").oninput = null;
-  $("screen").innerHTML = `${retail ? "" : passport(s.answers) + `<small>${rebuilding?2:3} stories complete</small><h2>${profileTitle(s.answers)}</h2><p>Your top pick was <strong>${esc(s.answers.P05 || s.answers.P04[0])}</strong>.</p>`}<h1>Thanks for sharing!</h1><p class="note" id="status">Sending your response…</p><div class="actions"><button class="btn btn-secondary" id="retry">Retry sending</button><button class="btn btn-primary" id="new">New response</button></div>`;
+  $("screen").innerHTML = `${retail ? shopReceipt(s.answers) : passport(s.answers) + `<small>${rebuilding?2:3} stories complete</small><h2>${profileTitle(s.answers)}</h2><p>Your top pick was <strong>${esc(s.answers.P05 || s.answers.P04[0])}</strong>.</p>`}<h1>Thanks for sharing!</h1><p class="note" id="status">Sending your response…</p><div class="actions"><button class="btn btn-secondary" id="retry">Retry sending</button><button class="btn btn-primary" id="new">New response</button></div>`;
   $("new").onclick = () => {
+    shownGames.clear();
     s = fresh();
     questions = questionnaire(retail,s.orders.stories);
     save();
     render();
     window.scrollTo(0, 0);
   };
-  if (!CONFIG.SHEETS_ENDPOINT) {
-    $("status").textContent = "Preview complete. No answers were sent.";
-    $("retry").hidden = true;
-    return;
-  }
-  const status = $("status"), id = s.id;
-  const report = p => p.then(ok => { status.textContent = ok && !pending[id] ? "Your response has been submitted." : "Not sent yet. Please check your internet and tap Retry."; });
-  report(flush());
-  $("retry").onclick = () => report(flush());
-
+  reportStatus();
 }
 
+function lockedScreen(){
+  $("screen").innerHTML="<h1>Thanks!</h1><p>This browser has already submitted the survey.</p>";
+}
 window.addEventListener("online", flush);
 setInterval(() => { if (Object.keys(pending).length) flush(); }, 15000);
-flush(); // send anything left over from an earlier visit
-if (ONE_PER_DEVICE && store.get(DONE)) $("screen").innerHTML = "<h1>Thanks!</h1><p>This phone has already completed the survey.</p>";
+window.addEventListener("storage", e => {
+  if (ONE_PER_DEVICE && e.key===DONE && store.get(DONE)) lockedScreen();
+});
+window.addEventListener("pageshow", e => { if (e.persisted) staleTab(); });
+if (!rehearsal && store.get(DEVICE)!==deviceId) {
+  $("screen").innerHTML="<h2>Browser storage is unavailable</h2><p>Allow site data in this browser and reload so your answers can be saved.</p>";
+} else if (ONE_PER_DEVICE && store.get(DONE) && !pending[s.id]) lockedScreen();
+else if (ONE_PER_DEVICE && pending[s.id]?.status==="complete" && !s.done) {
+  // A v7 completion may have been queued before local drafts existed.
+  $("screen").innerHTML='<h1>Thanks for sharing!</h1><p id="status"></p><button class="btn btn-primary" id="retry">Retry sending</button>';
+  reportStatus();
+} else if (rebuilding && !s.done && s.current!=="welcome") opening(s.current);
 else render();
+if (Object.keys(pending).length) flush();
