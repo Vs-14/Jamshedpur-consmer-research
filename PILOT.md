@@ -4,7 +4,7 @@
 
 1. Keep the preview for rehearsals. The current GitHub URL contains the brand. Recruit with a neutral URL and script before collecting awareness data. Keep the persona guide, shop link and branded packs out of view.
 2. Agree eligibility, consent, data access, deletion and retention with the project lead. The age answer does not enforce consent. Use consenting adults for the initial rehearsal. Include minors only under an approved process. Do not record customer names or contact details.
-3. Recruit Jamshedpur residents and students across campuses, neighbourhoods and stationery outlets at varied times. Include DIY, decorating, project and repair users. Record non-users as a separate exploratory base. Keep trades and supplementary retailer interviews distinct. D00 describes connection rather than enforcing eligibility. Screen before starting.
+3. Recruit Jamshedpur residents and students across campuses, neighbourhoods and stationery outlets at varied times. Include DIY, decorating, project and repair users. Record non-users as a separate exploratory base. Keep trades and supplementary retailer interviews distinct. The testing form asks about current roles and accepts students from any college.
 4. Assign the 15 interviewers to rotating sites and time periods. Agree on a consistent approach interval, count approaches and refusals, avoid recruiting just friends and take one response per shopper. Keep any deliberate oversample of Fevibond users separate from awareness estimates. Never describe a convenience sample as citywide market share.
 
 ## Check the shelf before locking names

@@ -1,16 +1,12 @@
 # Fevibond survey
 
-[Consumer survey](https://vs-14.github.io/Jamshedpur-consmer-research/) · [Retailer interview](https://vs-14.github.io/Jamshedpur-consmer-research/?role=retailer)
+[Interview routing audit](ROUTING.md) · [Published consumer form](https://vs-14.github.io/Jamshedpur-consmer-research/) · [Published retailer form](https://vs-14.github.io/Jamshedpur-consmer-research/?role=retailer)
 
-This English survey explores how people in Jamshedpur choose and use glue. It asks about brand recall before showing logos, then covers shoe repair, scrapbooking, willingness to pay for 50 ml and three priorities for an ideal glue.
+The published links serve main. This branch tests different questions for brand familiarity, pack recognition, use and purchase. Choose **New response** after confirmation to reuse the phone. Reloading resumes the current interview. Testing uses separate v8 drafts. Finish older interviews on their original version.
 
-The retailer interview covers demand, stockouts and the last customer visit.
+**Rehearse locally** with [consumer practice](http://localhost:8080/?test) or [retailer practice](http://localhost:8080/?role=retailer&test). Without the test parameter the form uses the configured Google endpoint, including partial answers and optional audio.
 
-**Live collection.** Both links send partial and complete answers to the configured Apps Script. Use [consumer practice](https://vs-14.github.io/Jamshedpur-consmer-research/?test) or [retailer practice](https://vs-14.github.io/Jamshedpur-consmer-research/?role=retailer&test) to rehearse without sending answers. The earlier pilot is also offline.
-
-Consumers should open the link on their own phone and return in the same browser. Drafts stay in browser storage. A confirmed response blocks another submission in that browser profile. Private windows, clearing site data and different browsers can defeat this check. Retailers have a separate **New response** action after confirmation. Games send no play data.
-
-[Code.gs](Code.gs) mirrors the supplied bound script. GitHub Pages deploys the frontend only. Keep the existing Apps Script deployment and the Consumers and Retailers headers. A browser’s completion flag is independent of deleting rows in Sheets.
+**At rollout** back up the Sheet and Apps Script. Replace the bound survey [Code.gs](Code.gs), save and deploy a new version of the existing web app at the same URL. Archive and remove the old fieldworker and deviceId columns in Consumers and Retailers if present. Keep participantId and seq first. New columns appear as used. Leave Audio and Drive in place. Existing sheets need no setup run. Separate older responses by studyVersion before comparing changed questions.
 
 ## Run and test
 
@@ -20,6 +16,9 @@ In a second terminal, run the checks with Node.js, Python Playwright and Chromiu
 
 ```sh
 node tests/rules.js
+node tests/routes.js
+node tests/rows.js
+python tests/journeys.py audit.html
 python tests/opening.py
 python tests/resume.py
 ```

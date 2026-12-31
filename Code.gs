@@ -1,31 +1,40 @@
-// Bound Google Sheet script supplied for the v7 deployment. GitHub Pages does not deploy this file.
-const META = ["participantId","seq","deviceId","fieldworker","role","status","lastQuestion","startedAt","updatedAt","studyVersion"];
+// Bound Google Sheet script for the testing branch. GitHub Pages does not deploy this file.
+const META = ["participantId","seq","role","status","lastQuestion","startedAt","updatedAt","studyVersion"];
 const CONSUMER = [
-  ["D02","Gender"],["D01","Age group"],["D00","Link to Jamshedpur"],["U01","Used glue in last 12 months"],
+  ["D02","Gender"],["D01","Age group"],["D03","Occupation or current roles"],["U01","Used glue in last 12 months"],
   ["R01","First brand recalled"],["F01","Brands heard of"],
-  ["L01","Last glue job"],["L09","Art/craft inspiration"],["L02","Materials joined"],["L03","Glue used"],["L07","Who chose"],
-  ["L11","Why chosen"],["L12","How obtained"],["L13","At the shop"],["L08","Other options considered"],["L05","Result of job"],
+  ["L01","Last glue job"],["L09","Art/craft inspiration"],["L02","Materials joined"],["L03","Glue used"],["L07","Usual purchase"],
+  ["L11","Why chosen"],["L12","How obtained"],["L13","First request in shop"],["L14","Who recommended it"],["L08","Other options considered"],["L05","Result of job"],
   ["U06","Why no glue use"],
   ["S1","Shoe story: action"],["S1why","Why cobbler"],["S1new","Why new pair"],["S1m","Fix method"],["S1p","Shoe glue pick"],["S1r","Shoe pick reason"],["S1alt","Shoe alternatives"],
-  ["S2m","Scrapbook method"],["S2p","Scrapbook glue pick"],["S2r","Scrapbook pick reason"],["S2alt","Scrapbook alternatives"],
-  ["F02","Last used Fevibond"],["F09","First came across Fevibond"],["F03","Materials expected to stick"],["F18","Confidence"],
+  ["S2m","Dollhouse method"],["S2p","Dollhouse glue pick"],["S2r","Dollhouse pick reason"],["S2alt","Dollhouse alternatives"],
+  ["F02","Last used Fevibond"],["F09","First came across Fevibond"],["F03","Materials on separate Fevibond job"],["F18","Confidence"],
   ["F07","Ever bought"],["F15","Where bought"],["F04","Times used in past year"],["F19","Used on that project"],
   ["F10","Last Fevibond use"],["F12","Why used"],["F05","Satisfaction"],["F14","Why stopped"],["F06","Why never tried"],
-  ["X04","What would prompt a trial"],["F13","Biggest frustration"],["W01","Max price for 50 ml"],["P04","Ideal glue: top 3"]
+  ["F20","Recognised pack before today"],["F21","Recognition cue"],["F22","Help resolving uncertainty"],
+  ["F23","Potential uses after prompt"],["F24","Where would look"],["F25","Reason for poor fit"],["F26","Materials for demonstration"],
+  ["X04","Trial prompts in selected order"],["F13","Problem most worth avoiding"],["W01","Max price for three jobs"],["W02","Example priced"],["P04","Ideal glue: top 3"]
 ];
-const RETAILER = ["T01","T02","T03","T04","T05","T06","T07","T11","T12","T13","T08","T14","T15","T09","T10"].map(id => [id, id]);
+const RETAILER = [
+  ["T01","Outlet"],["T02","Current stock"],["T03","Reason not stocked"],["T06","Stockouts"],
+  ["T04","Fevibond requests"],["T05","Requested jobs"],["T09","Unfilled requests"],["T16","Substitute glue"],
+  ["T07","Last customer task"],["T17","Share requesting a brand"],["T11","How customer asked"],
+  ["T12","Requested brand"],["T13","Recommendation"],["T08","Reason for advice"],["T14","Outcome"],
+  ["T15","Purchase"],["T18","Perceived reason for buying"],["T10","Stocking or selling incentive"]
+];
 function setup() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   [["Consumers", CONSUMER], ["Retailers", RETAILER]].forEach(([name, cols]) => {
     const sh = ss.getSheetByName(name) || ss.insertSheet(name);
     if (sh.getLastRow()) return;
     const headers = META.concat(cols.map(c => c[0]));
+    if(headers.length>sh.getMaxColumns()) sh.insertColumnsAfter(sh.getMaxColumns(),headers.length-sh.getMaxColumns());
     sh.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight("bold");
     sh.setFrozenRows(1);
   });
   const book = ss.getSheetByName("Codebook") || ss.insertSheet("Codebook");
   book.clear();
-  const rows = [["Column","Meaning"]].concat(CONSUMER);
+  const rows = [["Column","Meaning"]].concat(CONSUMER,RETAILER);
   book.getRange(1, 1, rows.length, 2).setValues(rows);
 }
 function doPost(e) {
@@ -40,7 +49,9 @@ function doPost(e) {
     if (!sh) throw new Error("Run setup() first");
     const row = {};
     META.forEach(k => row[k] = p[k]);
-    Object.keys(p.answers).forEach(k => row[k] = [].concat(p.answers[k]).join(" | "));
+    Object.keys(p.answers).forEach(k => {
+      if (k !== "fieldworker" && k !== "deviceId" && !META.includes(k)) row[k] = [].concat(p.answers[k]).join(" | ");
+    });
     // Swap recording IDs for Drive links when the file has already arrived.
     const links = audioLinks();
     Object.keys(row).forEach(k => { if (/_audio$/.test(k) && links[row[k]]) row[k] = links[row[k]]; });

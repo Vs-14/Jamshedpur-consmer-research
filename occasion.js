@@ -58,6 +58,7 @@ const brandMarks = {
 };
 function brandTile(label) {
   if(label===NONE) return tilePicture("Nothing else");
+  if(!brandMarks[label]) return '<strong>'+esc(label)+'</strong>';
   const [file,w,h,x,y,width,height,angle]=brandMarks[label];
   return `<svg class="brand-mark" aria-hidden="true" viewBox="${-width/2} ${-height/2} ${width} ${height}">
     <svg x="${-width/2}" y="${-height/2}" width="${width}" height="${height}" overflow="hidden">
@@ -86,7 +87,18 @@ Object.assign(reactions,{
   Price:"💰","Bond strength":"💪","Long-lasting result":"🛡️","Drying time":"⏱️","Easy application":"👌","Clean finish":"✨"
 });
 
+Object.assign(reactions,{
+  "I like the brand":"❤️","Quick delivery app":"🛵","Online marketplace":"📦","Sometimes":"🔄","First purchase":"🛍️",
+  "Just glue":"🧴","Picked it myself":"🛒","No one":"🙋","Online review":"📱","Teacher":"🧑‍🏫","Help with my task":"💬",
+  "The colours":"🎨","The tube":"🧴","The label":"🏷️","Acrylic":"🪟","Shoe repair":"👟","Fabric crafts":"🧵",
+  "No problems so far":"🙂","None of these":"✋","Fold tabs":"📐","Cut slots":"✂️","Paper fasteners":"📎",
+  "Your advice":"💬","Brand familiarity":"⭐","Described the job":"💬","All":"👥","Less than half":"◔","About half":"◑","More than half":"◕",
+  "Someone showed me":"🫴","Bought for someone else":"🎁","Seeing the full pack":"📦","Asking who bought it":"💬",
+  "Checking a past project":"🔍","No suitable task":"🤷","Prefer another method":"🛠️","Need more information":"💡"
+});
 function tilePicture(label) {
+  if(["DOMS","B-7000"].includes(label)) label="Glue";
+  if(!reactions[label]&&!packPhotos[label]&&!occasionArt[label]) return '<span class="reaction" aria-hidden="true">💬</span>';
   if (reactions[label]) return `<span class="reaction" aria-hidden="true">${reactions[label]}</span>`;
   const photo = packPhotos[label];
   if (photo) return `<img src="packs/${photo}.png" alt="" draggable="false">`;
@@ -104,7 +116,7 @@ function occasionTiles(screen,q,options,value,back,choose) {
     ${q.badge ? `<small class="shop-label">${esc(q.badge)}</small>` : ""}
     <h2 id="prompt" tabindex="-1">${esc(q.text)}</h2>
     ${q.context ? `<p class="context">${esc(q.context())}</p>` : ""}
-    ${q.id==="F02"||q.max?`<p>${esc(q.hint)}</p>`:many?'<p>Tap all that apply.</p>':""}
+    ${q.id==="F02"||q.max?`<p>${esc(q.hint)}</p>`:q.ranked?'<p>Tap in order of importance, starting with your top reason.</p>':many?'<p>Tap all that apply.</p>':""}
     ${q.max?'<div id="coins" role="status"></div>':""}
     ${q.sceneArt || ""}
     ${q.id==="S1"?walkingScene(q.avatar):q.id==="S2m"?albumScene(q.avatar):""}
@@ -161,7 +173,17 @@ function occasionTiles(screen,q,options,value,back,choose) {
   }
   toggleOther();
   screen.querySelector("#back").onclick = () => { if (!pending) { cancelRecording(); back(); } };
-  const exclusive = q.id==="F03" || q.id==="T05" ? unsure : q.id==="F01" ? NONE : "Nothing else";
+  const exclusive = q.exclusive || (q.id==="F03" || q.id==="T05" ? unsure : q.id==="F01" ? NONE : "Nothing else");
+  function ranks(){
+    if(!q.ranked) return;
+    buttons.forEach((button,i)=>{
+      const rank=picked.indexOf(options[i])+1;
+      const active=rank && options[i]!==exclusive;
+      button.dataset.rank=active?rank:"";
+      button.setAttribute("aria-label",options[i]+(active?", rank "+rank:""));
+    });
+  }
+  ranks();
   buttons.forEach((btn,i)=>btn.onclick = () => {
     if(pending) return;
     const label = options[i];
@@ -186,6 +208,7 @@ function occasionTiles(screen,q,options,value,back,choose) {
       toggleOther();
       setNext();
     }
+    ranks();
     buttons.forEach((b,j)=>b.setAttribute("aria-pressed",picked.includes(options[j])));
   });
   screen.querySelector("h2").focus({preventScroll:true});

@@ -65,21 +65,28 @@ with sync_playwright() as w:
     for i in [1,2]:
         p.locator(".mix-options .pick").nth(i).click()
     p.wait_for_selector("#retry")
-    assert not p.evaluate("store.get(DONE)")
+    assert p.is_disabled("#new")
     p.reload()
     p.wait_for_selector("#retry")
-    assert not p.evaluate("store.get(DONE)")
+    assert p.is_disabled("#new")
     online = True
     p.click("#retry")
-    p.wait_for_function("store.get(DONE) && !pending[s.id]")
+    p.wait_for_function("!pending[s.id]")
     assert sent[-1]["status"]=="complete" and sent[-1]["answers"]["W01"]=="₹20"
-    assert all(r["participantId"]==before[0] and r["fieldworker"]=="TEAM7" for r in sent)
-    assert not p.locator("#new").count()
+    assert all(r["participantId"]==before[0] and "deviceId" not in r and "fieldworker" not in r for r in sent)
+    assert p.is_enabled("#new")
     p.click("#edit-mix")
     p.click("#back")
     assert p.locator(".reveal").count() and sent[-1]["status"]=="complete"
     p.reload()
     assert not p.locator("#start").count()
+    p.click("#new")
+    assert p.evaluate("s.id")!=before[0]
+    p.click("#start")
+    p.locator(".gender .pick").first.click()
+    p.wait_for_selector(".age")
+    p.evaluate("flush()")
+    assert sent[-1]["participantId"]!=before[0]
     count=len(sent)
     for query in ["?test","?preview=full","?role=retailer&test"]:
         p.goto(url+query)
@@ -87,7 +94,7 @@ with sync_playwright() as w:
         p.locator(".pick").first.click() if query!="?preview=full" else None
         p.evaluate("flush()")
         assert len(sent)==count
-    print("Pricing, final choices, failed submission, retry, lock and practice isolation passed")
+    print("Pricing, final choices, failed submission, retry, repeat submissions and practice isolation passed")
     p.goto(url+"?role=retailer")
     p.click("#start")
     p.locator(".retail-grid .pick").first.click()

@@ -47,7 +47,7 @@ function shopProduct(label){
 function retailerTiles(screen,q,options,value,answers,back,choose){
   const fields={...q};
   fields.badge=({T01:"Your shop",T02:"Your shelf",T03:"Your shelf",T06:"Your shelf",
-    T04:"Customer demand",T05:"Customer demand",T09:"When stock runs out",T16:"When stock runs out",
+    T17:"Customer demand",T04:"Customer demand",T05:"Customer demand",T09:"When stock runs out",T16:"When stock runs out",
     T10:"Your priorities"})[q.id] || "Last customer";
   if(q.id==="T02") fields.sceneArt='<div class="shelf-pack"><img src="packs/fevibond.png" alt="Fevibond tube"></div>';
   if(q.id==="T07"){
@@ -57,8 +57,9 @@ function retailerTiles(screen,q,options,value,answers,back,choose){
   if(q.id==="T05") fields.context=()=>answers.T04+" customers asked by name";
   if(q.id==="T13" && answers.T12 && !["Other",unsure].includes(answers.T12))
     fields.context=()=>"They asked for "+answers.T12;
+  if(q.id==="T08" && answers.T02==="Never stocked" && answers.T13==="Fevibond") options=options.filter(label=>label!=="In stock");
   if(q.id==="T08" && answers.T13!=="Other") fields.context=()=>"Your suggestion · "+answers.T13;
-  if(q.id==="T10" && ["Stopped stocking","Never stocked"].includes(answers.T02)) fields.text="What would encourage you to stock Fevibond?";
+  if(q.id==="T10" && !["In stock","Temporarily out"].includes(answers.T02)) fields.text="What would encourage you to stock Fevibond?";
   const logos=q.id==="T12";
   const packs=["T13","T15","T16"].includes(q.id) && options.includes("Hot glue");
   fields.grid="retail-grid"+(logos?" shop-logos":packs?" shop-packs":"");
@@ -89,7 +90,7 @@ function bagPurchase(screen,label,finish){
   const product=shopProduct(label);
   screen.innerHTML=`<div class="checkout">
     <div class="stephead"><small>At the counter</small><button class="previous" id="skip-game">Skip</button></div>
-    <h2 id="bag-title" tabindex="-1">Tap the item to pack it</h2>
+    <h2 id="bag-title" tabindex="-1">Drag the item into the bag</h2>
     <div class="bag-stage">
       <button class="pick" id="bag-item" aria-label="Pack ${esc(label)}">${tilePicture(product)}<span>${esc(label)}</span></button>
       <svg viewBox="0 0 180 150" aria-hidden="true" stroke="#182638" stroke-width="5" stroke-linejoin="round">
@@ -113,7 +114,25 @@ function bagPurchase(screen,label,finish){
     setTimeout(tick,Math.max(1,end-performance.now()-(seconds-1)*1000));
   }
   $("skip-game").onclick=finish;
-  item.onclick=()=>{
+  item.style.touchAction="none";
+  let start;
+  item.onpointerdown=e=>{
+    if(packed) return;
+    start=[e.clientX,e.clientY];
+    item.setPointerCapture(e.pointerId);
+  };
+  item.onpointermove=e=>{
+    if(!start) return;
+    item.style.translate=(e.clientX-start[0])+"px "+(e.clientY-start[1])+"px";
+  };
+  item.onpointercancel=()=>{start=null;item.style.translate="";};
+  item.onpointerup=e=>{
+    const rect=stage.querySelector(".bag-stage > svg").getBoundingClientRect();
+    item.onpointercancel();
+    if(e.clientX>=rect.left-12 && e.clientX<=rect.right+12 && e.clientY>=rect.top-12 && e.clientY<=rect.bottom+12) pack();
+  };
+  item.onclick=e=>{if(!e.detail) pack();};
+  function pack(){
     if(packed) return;
     packed=true;
     item.disabled=true;

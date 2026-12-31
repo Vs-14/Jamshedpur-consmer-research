@@ -38,14 +38,14 @@ with sync_playwright() as w:
         page.route("https://script.google.com/**",lambda r:r.abort())
         page.goto(os.getenv("SURVEY_URL","http://127.0.0.1:8080/")+"?test")
         page.tap("#start")
-        for group,n in [('gender',3),('age',8),('place',4)]:
+        for group,n in [('gender',3),('age',8),('place',8)]:
             page.wait_for_selector('.'+group)
             page.wait_for_timeout(400)
             buttons=page.locator('.pick')
             assert buttons.count()==n
             if group=='gender': assert buttons.all_inner_texts()==['Male','Female','Prefer not to say']
             if group=='age': assert page.locator('.age svg').count()==8
-            if group=='place': assert buttons.last.inner_text()=='None of these'
+            if group=='place': assert buttons.last.inner_text()=='Prefer not to say'
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
             if width==390 and os.getenv("CAPTURE"):
                 page.screenshot(path='/workspace/'+group+'.png')
@@ -93,18 +93,21 @@ with sync_playwright() as w:
             wait('S2m')
             assert page.locator('.methods .pick').count()==6
             pick('S2m','Tape')
-            pick('F02','Never')
+            pick('F20','No')
+            pick('F23','None of these',True)
             assert page.evaluate('!shownGames.size')
         else:
             pick('L01','Art & craft' if width==390 else 'Repair')
-            if width==390: pick('L09','My own idea')
+            if width==390: pick('L09','My own idea',True)
             pick('L02',multi=True)
             pick('L03','Fevibond' if width==390 else 'Dendrite')
             play_game(page,'photo' if width==390 else 'shoe')
-            pick('L07')
-            pick('L11')
             pick('L12','Bought in a shop' if width==390 else 'Already had it')
-            if width==390: pick('L13')
+            if width==390:
+                pick('L07')
+                pick('L13')
+            pick('L14')
+            pick('L11','Strong hold')
             pick('L08','Nothing else',True)
             pick('L05')
             pick('S1','Try to fix it myself')
@@ -120,17 +123,8 @@ with sync_playwright() as w:
             assert page.evaluate('shownGames.size===2')
             if width==768: pick('F02','More than 12 months ago')
             pick('F09')
-            wait('F03')
-            materials=page.locator('.expected .pick')
-            materials.first.tap()
-            materials.last.tap()
-            assert page.locator('.expected [aria-pressed=true]').count()==1
-            materials.first.tap()
-            materials.nth(1).tap()
-            page.tap('#next')
-            assert page.evaluate('s.answers.F03.length===2')
             pick('F18')
-            pick('F07','Yes')
+            if width==768: pick('F07','Yes')
             wait('F15')
             if width==390:
                 pick('F15')
@@ -149,22 +143,23 @@ with sync_playwright() as w:
                 page.tap('#back')
                 pick('F07','No')
                 pick('F10')
-                pick('F12')
+                pick('F03','Acrylic',True)
+                pick('F12','Strong hold')
             pick('F05')
             if width==768: pick('F14')
-        pick('X04')
+        pick('X04','Free sample',True)
         if width!=320: pick('F13')
         wait('W01')
         assert page.locator('.note-art').count()==4
-        assert '50 ml' in page.inner_text('#prompt')
+        assert 'three' in page.inner_text('#prompt')
         notes=page.locator('.money .pick')
-        assert notes.count()==4 and page.is_disabled('#next')
+        assert notes.count()==4 and page.is_enabled('#next')
         for taps in [[3,2],[0,0,0],[1,0]]:
             for i in taps: notes.nth(i).tap()
             assert page.inner_text('#total')==('₹150' if taps[0]==3 else '₹30')
             if taps!=[1,0]:
                 page.tap('#clear-price')
-                assert page.is_disabled('#next')
+                assert page.is_enabled('#next')
         page.tap('#next')
         wait('P04')
         assert page.evaluate('s.answers.W01')=='₹30'
@@ -186,6 +181,6 @@ with sync_playwright() as w:
         assert page.evaluate('s.done && s.answers.P04.length===3')
         page.tap("#new")
         assert page.is_visible("#start")
-        assert page.evaluate('!store.get(DONE) && !Object.keys(s.answers).length')
+        assert page.evaluate('!Object.keys(s.answers).length')
         page.close()
         print(width,'passed',flush=True)

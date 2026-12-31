@@ -69,7 +69,7 @@ const stories = vm.runInNewContext(
 const story=id=>stories.find(q=>q.id===id);
 assert.deepEqual([...story('S1').options],['Go to a cobbler','Buy a new pair','Try to fix it myself']);
 assert.deepEqual([...story('S1m').options],['Glue','Sewing','Tape']);
-assert.deepEqual([...story('S2m').options],['Glue','Tape','Photo corners','Stapler','Paper clips','Photo sleeves']);
+assert.deepEqual([...story('S2m').options],['Glue','Tape','Fold tabs','Stapler','Paper clips','Cut slots']);
 for(const action of story('S1').options){
   assert.equal(['S1why','S1new','S1m'].filter(id=>story(id).show({S1:action})).length,1);
 }

@@ -16,10 +16,10 @@ function storyQuestions(products,avatar) {
       ["Too worn out","It might not hold","Not worth the cost","No time","I wanted new shoes","Other"],a=>a.S1==="Buy a new pair"),
     route("S1m","How would you fix the sole?",["Glue","Sewing","Tape"],a=>a.S1===repair),
     glue("S1","the sole"),reason("S1","Quick drying"),
-    route("S1alt","What else would you consider for the shoe?",["Sewing","Tape","Rubber bands","Stapler","Other","Nothing else"],a=>!!a.S1p,{type:"multi"}),
-    route("S2m","Imagine making a scrapbook. How would you attach the photos?",["Glue","Tape","Photo corners","Stapler","Paper clips","Photo sleeves"]),
-    glue("S2","the photos"),reason("S2","Clean finish"),
-    route("S2alt","What else would you consider for the photos?",["Tape","Photo corners","Stapler","Paper clips","Photo sleeves","Nothing else"],a=>!!a.S2p,{type:"multi"})
+    route("S1alt","What else would you consider for the shoe?",["Sewing","Tape","Go to a cobbler","Other","Nothing else"],a=>!!a.S1p,{type:"multi"}),
+    route("S2m","You’re building a cardboard dollhouse. How would you attach the roof?",["Glue","Tape","Fold tabs","Stapler","Paper clips","Cut slots"]),
+    glue("S2","the roof"),reason("S2","Clean finish"),
+    route("S2alt","What else would you consider for the roof?",["Tape","Fold tabs","Stapler","Paper clips","Cut slots","Nothing else"],a=>!!a.S2p,{type:"multi"})
   ];
 }
 Object.assign(occasionArt,{
@@ -62,37 +62,19 @@ function walkingScene(avatar) {
     <button id="replay" aria-label="Replay animation">↻</button></div>`;
 }
 
-occasionArt["Photo corners"] = '<rect x="14" y="14" width="72" height="72" fill="ivory"/><path fill="#76d9ce" d="M24 24h52v52H24z"/><path fill="#ff8a63" d="M12 12h23L12 35ZM88 12H65l23 23ZM12 88h23L12 65ZM88 88H65l23-23Z"/>';
-occasionArt["Paper clips"] = '<path stroke-width="7" d="M80 40 43 82C21 104-6 75 15 53L52 13C70-5 95 17 77 36L39 76Q23 84 25 66L59 30"/>';
-function albumStamp(){
-  return '<svg viewBox="0 0 100 80" width="62" aria-hidden="true"><g stroke="#182638" stroke-width="4" stroke-linejoin="round"><path fill="ivory" d="M5 12Q25 5 50 15 75 5 95 12V70Q75 63 50 73 25 63 5 70ZM50 15V73"/><path fill="#ffa444" d="M14 23h27v25H14Z"/><path fill="#8ddcd9" d="M59 30h27v25H59Z"/></g></svg>';
+function dollhouse(){
+  return `<g stroke="#182638" stroke-width="4" stroke-linejoin="round">
+    <rect x="82" y="125" width="236" height="144" fill="#ffda70"/>
+    <rect x="176" y="190" width="48" height="79" rx="6" fill="#ff885e"/>
+    <circle cx="210" cy="232" r="3" fill="#182638"/>
+    ${[105,245].map(x=>`<rect x="${x}" y="177" width="50" height="50" fill="#acede6"/><path d="M${x+25} 177v50M${x} 202h50"/>`).join("")}
+    <g class="model-roof"><path fill="#fffaf0" d="M82 144L200 51l118 93Z"/>
+      <circle cx="200" cy="107" r="19" fill="#93d9ff"/>
+      <path fill="#ff785b" d="M51 144L200 24l149 120-14 15L200 53 65 159Z"/></g>
+    <path d="M54 269H346" stroke-linecap="round"/>
+  </g>`;
 }
-
-function albumScene(avatar) {
-  const scale=avatar[2], top=75+(1-scale)*52;
-  return `<div class="stage album-film" style="--shoulder:${180+18*scale}px ${top+11}px"><svg viewBox="0 0 360 206" role="img" aria-label="You paste a photo into an open scrapbook.">
-    <g stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none">
-      <path fill="#d7c3ff" d="M-3 -3H363V210H-3Z"/>
-      <path stroke="#fff8" stroke-width="5" d="M21 49l32-32M33 59l15-15M303 95l25-25"/>
-      <g transform="translate(180 ${top}) scale(${scale*.84})">${character(...avatar)}</g>
-      <path fill="#f3b56f" d="M-3 115H363V210H-3Z"/>
-      <path d="M21 170h42m233 18h40M19 130h23" stroke="#d28c49"/>
-      <rect x="77" y="124" width="206" height="76" rx="7" fill="#219d8c"/>
-      <path fill="ivory" d="M84 119Q125 112 180 123Q235 112 276 119V191Q232 184 180 195Q128 184 84 191ZM180 123V195"/>
-      <path d="M176 133h8m-8 15h8m-8 15h8m-8 15h8"/>
-      <g transform="rotate(-7 130 149)"><rect x="103" y="127" width="53" height="42" fill="#81d3f8"/>
-        <circle cx="141" cy="138" r="6" fill="#ffd555" stroke="none"/>
-        <path fill="#86db95" d="M103 156l16-17 15 14 9-8 13 12v12h-53Z"/></g>
-      <path d="M112 180h35" stroke="#db7464"/>
-      <path stroke-width="13" d="M${180-18*scale} ${top+11}Q87 70 89 147"/>
-      <path class="album-arm" stroke-width="13" d="M${180+18*scale} ${top+11}Q278 69 277 113"/>
-      <g class="snapshot">
-        <rect x="199" y="127" width="58" height="53" rx="2" fill="white"/>
-        <path fill="#ffbd68" d="M205 133h46v36h-46Z"/>
-        <circle cx="229" cy="149" r="9" fill="#ffee9e" stroke="none"/>
-        <path d="M205 157q6-4 12 0t12 0t12 0t10 0v12h-46Z" fill="#64d4d4"/>
-      </g>
-      <path class="album-finger" d="M277 113h.1" stroke-width="15"/>
-      <path class="sparkles" d="M205 116l-5-8m24 6v-10m20 12 6-9" stroke="#ffe642" stroke-width="5"/>
-    </g></svg><button id="replay" aria-label="Replay animation">↻</button></div>`;
+function albumStamp(){return `<svg viewBox="0 0 400 300">${dollhouse()}</svg>`;}
+function albumScene(){
+  return `<div class="stage model-scene"><svg viewBox="0 0 400 300" role="img" aria-label="A cardboard roof settling onto a dollhouse">${dollhouse()}</svg></div>`;
 }

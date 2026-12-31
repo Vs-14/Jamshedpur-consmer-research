@@ -1,44 +1,28 @@
 /* Measure recall before showing any brand marks. */
-const CONFIG = { SHEETS_ENDPOINT: "https://script.google.com/macros/s/AKfycby0Ia0LjEqm50OF7OoITJ9z7MRnp9WrdfsiIheL6ztO20GgMi-Ho77WO3is0pniHbYG/exec", STUDY_VERSION: "v7.0" };
+const CONFIG = { SHEETS_ENDPOINT: "https://script.google.com/macros/s/AKfycby0Ia0LjEqm50OF7OoITJ9z7MRnp9WrdfsiIheL6ztO20GgMi-Ho77WO3is0pniHbYG/exec", STUDY_VERSION: "v8-testing" };
 const retail = new URLSearchParams(location.search).get("role") === "retailer";
 const rebuilding = !retail && new URLSearchParams(location.search).get("preview") !== "full";
 const role = retail ? "retailer" : "consumer";
 // Rehearsals must never write to the live sheet or reuse a personal draft.
 const rehearsal = new URLSearchParams(location.search).has("test") || (!retail && !rebuilding);
 if (rehearsal) CONFIG.SHEETS_ENDPOINT = "";
-const KEY = rehearsal ? "ef_demo_" + (rebuilding ? "stories" : role) :
-  retail ? "ef_v7_retailer" : "ef_v7_personal";
+const KEY = rehearsal ? "ef_demo_v8_" + (rebuilding ? "stories" : role) :
+  retail ? "ef_v8_retailer" : "ef_v8_personal";
 const QUEUE = "ef_outbox_" + role;
-const DEVICE = "ef_device_id";
-const FIELDWORKER = (new URLSearchParams(location.search).get("fw") || "").slice(0, 20);
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
 
-/* A random browser identifier. It does not identify a physical phone. */
-const deviceId = (() => {
-  let id = store.get(DEVICE);
-  if (!id) { id = "DV-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8); store.set(DEVICE, id); }
-  return id;
-})();
-const ONE_PER_DEVICE = !retail && !rehearsal;
-const DONE = "ef_done";
 const newId = () => "EF-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
-const fresh = () => ({ fieldworker: FIELDWORKER, id: ONE_PER_DEVICE ? "EF-" + deviceId.slice(3) : newId(), startedAt: new Date().toISOString(), answers: {}, orders: {stories:shuffle(SCENES.map(row=>row[0]))}, ms: {}, current: "welcome", seq: 0, done: false });
+const fresh = () => ({ id: newId(), startedAt: new Date().toISOString(), answers: {}, orders: {stories:shuffle(SCENES.map(row=>row[0]))}, ms: {}, current: "welcome", seq: 0, done: false });
 let s = store.get(KEY) || fresh();
-s.fieldworker ??= FIELDWORKER;
 let questions = questionnaire(retail,s.orders.stories);
 const shownGames = new Set(s.games || []);
 // A tab left open must not overwrite a newer response from this browser.
 function staleTab() {
-  if (!ONE_PER_DEVICE) return false;
-  if (store.get(DONE) && !s.editing) {
-    lockedScreen();
-    return true;
-  }
   const latest = store.get(KEY);
-  if (latest && latest.seq > s.seq) {
+  if (latest && (latest.id !== s.id || latest.seq > s.seq)) {
     $("screen").innerHTML = '<h2>Survey open in another tab</h2><p>Continue there or reload to resume the latest answers.</p>';
     return true;
   }
@@ -46,7 +30,6 @@ function staleTab() {
 }
 function save() {
   if (staleTab()) return;
-  if (ONE_PER_DEVICE && store.get(DONE) && s.editing && !s.done) return;
   s.games = [...shownGames];
   store.set(KEY, s);
 }
@@ -58,40 +41,78 @@ function opening(step) {
   s.current = step;
   startOpening($("screen"), () => { s.current="welcome"; save(); render(); }, continuePreview);
 }
+// Keep unaided recall separate. The aided answer controls name-based follow-ups.
+const familiar=a=>!!aware(a);
+const boughtLast=a=>["Bought in a shop","Quick delivery app","Online marketplace"].includes(a.L12);
+const identified=a=>!!a.L03&&!["Other","Can’t remember"].includes(a.L03);
+function priceExample(a){
+  if(a.F23?.includes("Shoe repair")||a.S1m==="Glue"&&(a.S2m!=="Glue"||a.L01==="Repair")) return "three small shoe repairs";
+  if(a.F23?.includes("Model or project")||a.L01==="Model or project"||a.S2m==="Glue") return "three small cardboard models";
+  return "three small household jobs";
+}
 function continuePreview(avatar) {
   const answers = s.answers;
   s.orders.stories = ["S1","S2"];
-  const products = Object.keys(packPhotos);
-  const brands = Object.keys(brandMarks);
+  const products = [...Object.keys(packPhotos),"DOMS","B-7000"];
+  const brands = [...Object.keys(brandMarks),"DOMS","B-7000"];
   const full = questionnaire(false,[]);
   const original = (id,fields={})=>({...full.find(q=>q.id===id),...fields});
-  const drivers=["Works on the material","Strong hold","Easy to use","Price","Already available","Recommended to me","Other",unsure];
+  const drivers=["I like the brand","Works on the material","Strong hold","Easy to use","Price","Already available","Recommended to me","Other",unsure];
   const tasks=["Art & craft","Repair","Model or project","Decorating","Assembly","Other"];
   const personal = [
     Q("L01","memory","What did you use glue for last time?",tasks),
-    Q("L09","memory","What inspired your art or craft project most?",
+    M("L09","memory","What inspired your art or craft project?",
       ["YouTube","Pinterest","Instagram","TV","Family","My own idea","Other"],{show:a=>a.L01==="Art & craft"}),
     M("L02","memory","Which materials were you joining?",materials.filter(m=>m!==unsure)),
     Q("L03","memory","Which glue did you mainly use?",[...products,"Hot glue","Loose glue","Other","Can’t remember"],{random:products.length}),
-    Q("L07","memory","Who chose the glue?",["Myself","Shopkeeper","Family","Others"]),
-    Q("L11","memory","Why was this glue chosen?",drivers,{random:6}),
-    Q("L12","memory","How did you get that glue?",["Bought in a shop","Bought online","Already had it","Someone else got it","Other",unsure]),
-    Q("L13","memory","What happened at the shop?",["Asked for it and got it","Took the seller’s advice","First choice unavailable","Chose from the shelf","Other",unsure],
+    Q("L12","memory","How did you get that glue?",["Bought in a shop","Quick delivery app","Online marketplace","Already had it","Someone else got it","Other",unsure]),
+    Q("L07","memory","Is this the glue you usually buy?",["Yes","Sometimes","First purchase",unsure],
+      {show:a=>boughtLast(a)&&identified(a)}),
+    Q("L13","memory","What did you first ask for at the shop?",["A specific brand","A type of glue","Help with my task","Just glue","Picked it myself","Other",unsure],
       {show:a=>a.L12==="Bought in a shop"}),
+    Q("L14","memory","Who, if anyone, recommended that glue to you?",["Shopkeeper","Family or friends","Teacher","Online review","No one","Other",unsure],
+      {show:a=>a.L12!=="Someone else got it"}),
+    Q("L11","memory","What mattered most in your choice?",drivers,{random:7,show:a=>a.L12!=="Someone else got it"}),
     M("L08","memory","What else did you consider for that job?",["Rubber bands","Tape","Stapler","Sewing","Other","Nothing else"]),
     Q("L05","memory","How did the job turn out?",["Still holding","Came apart later","Didn’t stick","Too soon to tell"])
   ];
+  const pack = '<div class="shelf-pack"><img src="packs/fevibond.png" alt="Fevibond tube"></div>';
   const experience = [
-    original("F02",uses(answers)?{show:a=>a.L03!=="Fevibond"}:{options:[past,never,unsure],hint:"Think back to before the past 12 months."}),
-    original("F09",{optionsFn:a=>aware(a)?original("F09").options:[...original("F09").options.slice(0,-2),"Used it without knowing the name","Other",unsure]}),
-    M("F03","fevibond","Which materials would you expect Fevibond to stick?",materials,informed),
-    original("F18"),original("F07"),original("F15"),
+    Q("F20","fevibond","Before today, did you recognise this Fevibond pack?",["Yes","No",unsure],
+      {sceneArt:pack,show:a=>!familiar(a)&&a.L03!=="Fevibond"}),
+    original("F02",{show:a=>a.L03!=="Fevibond" && (familiar(a)||a.F20==="Yes"),
+      sceneArt:pack,options:uses(answers)?[recent,past,never,unsure]:[past,never,unsure],
+      hint:uses(answers)?"Think about actual use, even if you knew only the pack.":"Think back to before the past 12 months."}),
+    original("F09",{show:familiar}),
+    Q("F21","fevibond","What helped you recognise the glue?",["The tube","The colours","The label","Someone showed me","Other",unsure],
+      {show:a=>!familiar(a)&&(a.F20==="Yes"||a.L03==="Fevibond")}),
+
+    original("F18",{text:"How confident are you that you know which materials Fevibond can join?",show:tried}),
+    original("F07",{show:a=>(familiar(a)||a.F20==="Yes"||tried(a))&&!(a.L03==="Fevibond"&&boughtLast(a))}),
+    original("F15",{show:a=>a.F07==="Yes"||(a.L03==="Fevibond"&&a.L12==="Bought in a shop"),
+      options:[...outlets.slice(0,5),"Quick delivery app","Online marketplace","Other",unsure],
+      optionsFn:a=>a.L03==="Fevibond"&&a.L12==="Bought in a shop"?[...outlets.slice(0,5),"Other",unsure]:[...outlets.slice(0,5),"Quick delivery app","Online marketplace","Other",unsure]}),
     ...(uses(answers)?[original("F04"),original("F19")]:[]),
-    original("F10",{options:[...tasks,unsure],show:a=>tried(a)&&!["Yes","On its own","With another glue","Yes, as well"].includes(a.F19)}),
-    original("F12",{options:drivers,random:6}),
+    original("F10",{options:[...tasks,unsure],show:a=>a.F02===past||(a.F02===recent&&a.F19==="No")}),
+    M("F03","fevibond","Which materials did you join that time?",materials,{show:a=>!!a.F10&&a.F10!==unsure}),
+    original("F12",{options:drivers,random:7,show:a=>!!a.F10&&a.F10!==unsure}),
     original("F05"),
-    original("F14",uses(answers)?{}:{options:["No further need","Switched methods","Poor results","Price","Couldn’t find it","Others handle the work","Other",unsure]}),
-    original("F06",{text:"Why haven’t you tried Fevibond?",options:["No need for it","Prefer another glue","Unsure how to use it","Couldn’t find it","Price","Other"]})
+    original("F14",{show:a=>uses(a)&&a.F02===past}),
+    original("F06",{text:"What has kept you from trying Fevibond yourself?",show:a=>a.F02===never&&(familiar(a)||a.F20==="Yes"),
+      options:["No need for it","Prefer another glue","Unsure how to use it","Couldn’t find it","Price","Bought for someone else","Other",unsure],
+      optionsFn:a=>["No need for it","Prefer another glue","Unsure how to use it",...(a.F07==="Yes"?["Bought for someone else"]:["Couldn’t find it","Price"]),"Other",unsure]}),
+    Q("F22","fevibond","What would help you tell if you’ve used this glue?",["Seeing the full pack","Asking who bought it","Checking a past project","Other",unsure],
+      {show:a=>a.F02===unsure||a.F20===unsure}),
+    M("F23","fevibond","Where, if anywhere, would you consider trying Fevibond?",
+      ["Shoe repair","Model or project","Decorating","Fabric crafts","Other",NONE],
+      {show:a=>!tried(a),exclusive:NONE,sceneArt:pack,grid:"trial",
+       context:()=>familiar(s.answers)||s.answers.F20==="Yes"?"Think of the Fevibond tube shown here.":"Fevibond is a multipurpose contact adhesive. You apply it to both surfaces before pressing them together."}),
+    M("F26","fevibond","Which materials would you want to see it tested on?",materials,
+      {show:a=>!tried(a)&&a.F23?.length>0&&!a.F23.includes(NONE),exclusive:unsure,grid:"samples"}),
+    Q("F24","fevibond","Where would you look for Fevibond first?",[...outlets.slice(0,5),"Quick delivery app","Online marketplace","Other",unsure],
+      {show:a=>!tried(a)&&a.F07!=="Yes"&&a.F23?.length>0&&!a.F23.includes(NONE)}),
+    Q("F25","fevibond","What would hold you back from trying it?",["No suitable task","Prefer another glue","Prefer another method","Need more information","Other",unsure],
+      {show:a=>a.F23?.includes(NONE)&&a.F02!==never&&uses(a)})
   ];
   questions=[
     Q("R01","recall","Which glue brand comes to mind first?",["I remember a name","None comes to mind"]),
@@ -100,10 +121,10 @@ function continuePreview(avatar) {
       ["No need for it","Someone else did it","Used another method","Went to a professional","Replaced the item","Other"])]),
     ...storyQuestions(products,avatar),
     ...experience,
-    original("X04",{text:"What would make you try a new glue?",options:["Lower price","Free sample","See it work","Someone I trust suggests it","Other","Nothing"],random:4}),
-    ...(uses(answers)?[original("F13",{text:"What frustrates you most about using glue?",
-      options:["Weak hold","Slow drying","Mess or stains","Dries in the pack","Other","Nothing"],random:4})]:[]),
-    Q("W01","price","What’s the most you’d pay for a 50 ml tube of multipurpose glue?",[10,20,50,100]),
+    M("X04","switching","What would make you try a new glue?",["Lower price","Free sample","See it work","Someone I trust suggests it","Other","Nothing"],{random:4,exclusive:"Nothing",ranked:true}),
+    ...(uses(answers)?[original("F13",{text:"Which issue would you most want a glue to avoid?",
+      options:["Weak hold","Slow drying","Mess or stains","Dries in the pack","Other"],random:4})]:[]),
+    Q("W01","price","What’s the most you’d pay for enough glue for three small jobs?",[10,20,50,100]),
     original("P04",{text:"Build your ideal glue",options:Object.keys(formula),random:6,max:3})
   ];
   render();
@@ -115,8 +136,10 @@ const visible = () => questions.filter(q => !q.show || q.show(s.answers));
 
 function segment(a) {
   if (retail) return "retailer";
+  if(a.F20==="No") return "unfamiliar";
+  if(a.F20===unsure||a.F02===unsure) return "unsure";
   if (!a.F02) return "incomplete";
-  if (!aware(a)) return tried(a) ? "recognition_use_mismatch" : "not_recognised";
+  if (!familiar(a)) return tried(a) ? "recognition_use_mismatch" : "not_recognised";
   return a.F02===recent ? "current" : a.F02===past ? "lapsed" : a.F02===never ? "non_trier" : "unsure";
 }
 
@@ -141,7 +164,7 @@ function sync() {
   if (rehearsal) return save();
   s.seq = Math.max(s.seq + 1, Date.now());
   pending[s.id] = {
-    participantId:s.id, deviceId, fieldworker:s.fieldworker, studyVersion:CONFIG.STUDY_VERSION,
+    participantId:s.id, studyVersion:CONFIG.STUDY_VERSION,
     role, seq:s.seq, status:s.done ? "complete" : "partial", lastQuestion:s.done ? "END" : s.current,
     startedAt:s.startedAt, updatedAt:new Date().toISOString(), answers:{...s.answers}
   };
@@ -154,6 +177,7 @@ function flush() {
     if (!CONFIG.SHEETS_ENDPOINT) return false;
     for (const [id, record] of Object.entries(pending)) {
       try {
+        delete record.deviceId; delete record.fieldworker;
         const res = await fetch(CONFIG.SHEETS_ENDPOINT, { method: "POST", signal: AbortSignal.timeout?.(30000), keepalive: true, headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(record) });
         if (!res.ok || (await res.json()).ok !== true) continue;
         if (pending[id]?.seq !== record.seq) continue;
@@ -161,10 +185,6 @@ function flush() {
         if (queued[id]?.seq > record.seq) {
           delete pending[id];
           continue;
-        }
-        if (ONE_PER_DEVICE && id===s.id && record.status==="complete") {
-          store.set(DONE,true);
-          store.del(KEY);
         }
         delete pending[id];
         delete queued[id];
@@ -179,8 +199,9 @@ function flush() {
 function saveOpening(answers, nextStep) {
   if (staleTab()) return;
   if (answers.U01 && answers.U01 !== s.answers.U01) {
-    const {D00,D01,D02,R01}=s.answers;
-    s.answers={D00,D01,D02,R01};
+    const {D03,D01,D02,R01}=s.answers;
+    s.answers={D03,D01,D02,R01};
+    delete s.otherDrafts; shownGames.clear();
   }
   Object.assign(s.answers, answers);
   s.current = nextStep==="R01" && s.answers.R01!==undefined ? "F01" : nextStep;
@@ -194,6 +215,7 @@ function updateStatus() {
   if ($("new")) $("new").disabled=waiting;
 }
 function reportStatus() {
+  if ($("new")) $("new").disabled=true;
   if (rehearsal || (!pending[s.id] && !audioWaiting(s.id))) return updateStatus();
   $("status").textContent="Sending your response…";
   if ($("new")) $("new").disabled=true;
@@ -206,8 +228,12 @@ function reportStatus() {
 function optionsFor(q) {
   const base = q.optionsFn ? q.optionsFn(s.answers) : q.options;
   if (!q.random) return base;
-  if (!s.orders[q.id]) s.orders[q.id] = shuffle(base.slice(0, q.random));
-  return [...s.orders[q.id], ...base.slice(q.random)];
+  if (!s.orders[q.id] || s.orders[q.id].length!==q.random || s.orders[q.id].some(x=>!base.slice(0,q.random).includes(x))) s.orders[q.id] = shuffle(base.slice(0, q.random));
+  const ordered=[...s.orders[q.id], ...base.slice(q.random)];
+  if(q.id==="L11" && rebuilding) {
+    return ordered.filter(d=>!(d==="Recommended to me"&&s.answers.L14==="No one")&&!(d==="Already available"&&boughtLast(s.answers)));
+  }
+  return ordered;
 }
 
 function render() {
@@ -243,11 +269,16 @@ function render() {
   const keepTime = () => { s.ms[q.id] = (s.ms[q.id] || 0) + Date.now() - shownAt; };
   function advance(drafts, children) {
     if (staleTab()) return;
+    if (rebuilding && q.id==="W01") {
+      s.answers.W02=priceExample(s.answers);
+    }
     if ([q,...children].some(item=>JSON.stringify(s.answers[item.id])!==JSON.stringify(drafts[item.id]))) {
-      if (rebuilding && ["L01","L09","L02","L03"].includes(q.id)) {
+      if (rebuilding && ["F01","L01","L09","L02","L03","L12"].includes(q.id)) {
         for(const item of questions) if(item.sec==="fevibond") delete s.answers[item.id];
       }
-      if (retail && q.id==="T02") delete s.answers.T10;
+      if (retail) {
+        for(const item of questions.slice(questions.indexOf(q)+1)) delete s.answers[item.id];
+      }
       // A changed answer can change the meaning of later answers in this section.
       for (const later of questions.slice(questions.indexOf(q)+1)) {
         if (later.sec !== q.sec) break;
@@ -266,8 +297,15 @@ function render() {
     }
 
     if (!rebuilding && q.id==="P04" && !drafts.P04.includes(s.answers.P05)) delete s.answers.P05;
+
+    if(rebuilding && q.id!=="W01" && s.answers.W02 && s.answers.W02!==priceExample(s.answers)){
+      delete s.answers.W01; delete s.answers.W02;
+    }
+    for(const key of Object.keys(s.otherDrafts||{})){
+      if(!isOther(s.answers[key])) delete s.otherDrafts[key];
+    }
     const next = screens(visible()), j = next.findIndex(x => x.id === q.id) + 1;
-    if (j < next.length) s.current = next[j].id; else s.done = true;
+    if (j < next.length) s.current = next[j].id; else {s.done=true;delete s.editing;}
     sync(); // save first, so an answer is kept even if they leave during a game
     if(retail && q.id==="T15" && !["Other",unsure].includes(s.answers.T15) && !shownGames.has("bag")){
       shownGames.add("bag");
@@ -275,8 +313,8 @@ function render() {
       return bagPurchase($("screen"),s.answers.T15,render);
     }
     const game = q.id==="S1p" ? "shoe" : q.id==="S2p" ? "photo" :
-      q.id==="L03" ? (s.answers.L01==="Repair" ? "shoe" : "photo") : null;
-    if (rebuilding && game && !shownGames.has(game)) {
+      q.id==="L03" && ["Repair","Art & craft","Model or project"].includes(s.answers.L01) ? (s.answers.L01==="Repair" ? "shoe" : "photo") : null;
+    if (rebuilding && game && drafts[q.id]!==unsure && drafts[q.id]!=="Can’t remember" && !shownGames.has(game)) {
       return playApplication($("screen"), game, () => {
         s.current = q.id;
         render();
@@ -297,14 +335,27 @@ function render() {
     s.current = list[i-1].id;
     render();
   }
-  if(retail) return retailerTiles($("screen"),q,optionsFor(q),value,s.answers,previousTile,choice=>advance({[q.id]:choice},[]));
+  if(retail) {
+    retailerTiles($("screen"),q,optionsFor(q),value,s.answers,previousTile,choice=>advance({[q.id]:choice},[]));
+    const correction=q.id==="T12"&&s.answers.T04==="None"?["T04","No Fevibond requests reported. Change request count"]:
+      q.id==="T15"&&s.answers.T14==="Bought glue"&&s.answers.T02==="Never stocked"?["T02","Never stocked Fevibond. Change stock answer"]:
+      q.id==="T11"&&s.answers.T17==="None"?["T17","No brand requests reported. Change estimate"]:null;
+    if(correction){
+      const button=document.createElement("button");
+      button.className="previous";
+      button.textContent=correction[1];
+      button.onclick=()=>{cancelRecording();s.current=correction[0];render();};
+      $("screen").append(button);
+    }
+    return;
+  }
   if (rebuilding) {
     const choose=choice=>advance({[q.id]:choice},[]);
     const screen=$("screen");
     const correctPack=()=>{ keepTime(); s.current="L03"; render(); };
     if(q.id==="R01") return recallTiles(screen,q,previousTile,choose);
     if(q.id==="W01") return priceTiles(screen,q,value,choose);
-    if(q.id==="P04") return blendTiles(screen,optionsFor(q),s.editing ? ()=>{delete s.draft;s.done=true;render();} : previousTile,choose);
+    if(q.id==="P04") return blendTiles(screen,optionsFor(q),s.editing ? ()=>{delete s.editing;delete s.draft;s.done=true;save();render();} : previousTile,choose);
     if(q.id==="F04"){
       const confirmation=questions.find(item=>item.id==="F19");
       const pack=s.answers.L03;
@@ -317,9 +368,15 @@ function render() {
         drafts=>advance(drafts,[confirmation]),correctPack);
     }
     const fields={...q};
-    if(q.id==="L11") fields.text=["Other","Can’t remember"].includes(s.answers.L03)?q.text:"Why was "+s.answers.L03+" chosen?";
+    if(["L11","L07"].includes(q.id)&&identified(s.answers)) fields.context=()=>s.answers.L03;
+    if(q.id==="F06" && !uses(s.answers)) fields.text="What, if anything, has kept you from trying Fevibond when you needed glue?";
+    if(q.id==="F03" && s.answers.F02===past) fields.text="Which materials did you join the last time you used Fevibond?";
+    if(q.id==="F15"&&s.answers.L03==="Fevibond"&&s.answers.L12==="Bought in a shop") fields.text="What kind of shop sold you that tube?";
+    if(q.id==="F21"&&s.answers.L03==="Fevibond") fields.text="How did you identify the glue you used last time?";
+    if(q.id==="F02"&&!familiar(s.answers)) fields.text="When did you last use the glue in this pack yourself?";
+    if(q.id==="F22"&&s.answers.F20===unsure) fields.text="What would help you recognise this glue?";
     if(q.id==="S1r"||q.id==="S2r"){
-      const task=q.id==="S1r"?"Shoe repair":"Scrapbook";
+      const task=q.id==="S1r"?"Shoe repair":"Dollhouse";
       const pack=s.answers[q.id.slice(0,2)+"p"];
       if(pack===unsure || pack==="Other"){
         fields.text="What would matter most when choosing a glue?";
@@ -427,12 +484,22 @@ function render() {
   };
 }
 
+function restartInterview(){
+  if(staleTab() || pending[s.id] || audioWaiting(s.id)) return;
+  shownGames.clear();
+  s=fresh();
+  questions=questionnaire(retail,s.orders.stories);
+  store.set(KEY,s);
+  render();
+  window.scrollTo(0,0);
+}
 function thanks() {
   if(rebuilding) {
+    delete s.editing;
     blendResult($("screen"),s.answers.P04,()=>{
       s.editing=true; s.done=false; s.current="P04"; render();
-    },()=>{shownGames.clear();s=fresh();save();render();});
-    if (ONE_PER_DEVICE) $("new").remove();
+    },restartInterview);
+    $("new").disabled=!rehearsal;
     $("status").insertAdjacentHTML("afterend",'<button class="btn btn-secondary" id="retry" hidden>Retry sending</button>');
     return reportStatus();
   }
@@ -440,34 +507,14 @@ function thanks() {
   $("screen").onchange = null;
   $("screen").oninput = null;
   $("screen").innerHTML = `${retail ? shopReceipt(s.answers) : passport(s.answers) + `<small>${rebuilding?2:3} stories complete</small><h2>${profileTitle(s.answers)}</h2><p>Your top pick was <strong>${esc(s.answers.P05 || s.answers.P04[0])}</strong>.</p>`}<h1>Thanks for sharing!</h1><p class="note" id="status">Sending your response…</p><div class="actions"><button class="btn btn-secondary" id="retry">Retry sending</button><button class="btn btn-primary" id="new">New response</button></div>`;
-  $("new").onclick = () => {
-    shownGames.clear();
-    s = fresh();
-    questions = questionnaire(retail,s.orders.stories);
-    save();
-    render();
-    window.scrollTo(0, 0);
-  };
+  $("new").onclick = restartInterview;
   reportStatus();
 }
 
-function lockedScreen(){
-  $("screen").innerHTML="<h1>Thanks!</h1><p>This browser has already submitted the survey.</p>";
-}
 window.addEventListener("online", flush);
 setInterval(() => { if (Object.keys(pending).length) flush(); }, 15000);
-window.addEventListener("storage", e => {
-  if (ONE_PER_DEVICE && e.key===DONE && store.get(DONE)) lockedScreen();
-});
 window.addEventListener("pageshow", e => { if (e.persisted) staleTab(); });
-if (!rehearsal && store.get(DEVICE)!==deviceId) {
-  $("screen").innerHTML="<h2>Browser storage is unavailable</h2><p>Allow site data in this browser and reload so your answers can be saved.</p>";
-} else if (ONE_PER_DEVICE && store.get(DONE) && !pending[s.id]) lockedScreen();
-else if (ONE_PER_DEVICE && pending[s.id]?.status==="complete" && !s.done) {
-  // A v7 completion may have been queued before local drafts existed.
-  $("screen").innerHTML='<h1>Thanks for sharing!</h1><p id="status"></p><button class="btn btn-primary" id="retry">Retry sending</button>';
-  reportStatus();
-} else if (rebuilding && !s.done && s.current!=="welcome") opening(s.current);
+if (rebuilding && s.current!=="welcome") opening(s.current);
 else render();
 if (Object.keys(pending).length) flush();
 flushAudio();

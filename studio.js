@@ -62,18 +62,18 @@ function rupeeNote(amount) {
 
 function priceTiles(screen,q,value,choose) {
   let total=value?Number(value.slice(1)):0;
-  prepare(screen,`<h2 id="prompt" tabindex="-1">${q.text}</h2>
+  prepare(screen,`<h2 id="prompt" tabindex="-1">What’s the most you’d pay for enough glue for ${priceExample(s.answers)}?</h2>
     <div class="price-total"><output id="total" aria-live="polite"></output>
       <button id="clear-price" aria-label="Reset total" title="Reset total" hidden>↺</button>
     </div>
-    <p>Tap notes to add them. You can tap each one more than once.</p>
+    <p>Tap a note as often as you like. Leave ₹0 if you wouldn’t buy.</p>
     <div class="choices money">${q.options.map(amount=>`<button class="pick" aria-label="Add ₹${amount}">${rupeeNote(amount)}</button>`).join("")}</div>
     <div class="actions"><button class="btn btn-primary" id="next" disabled>Continue <span>→</span></button></div>`);
   function update(){
     $("total").textContent="₹"+total.toLocaleString("en-IN");
     saveDraft("₹"+total);
     $("clear-price").hidden=!total;
-    $("next").disabled=!total;
+    $("next").disabled=false;
   }
   screen.querySelectorAll(".money button").forEach((button,i)=>{
     button.onclick=()=>{ total+=q.options[i]; update(); };

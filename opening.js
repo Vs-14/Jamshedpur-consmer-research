@@ -54,9 +54,9 @@ function startOpening(screen, welcome, proceed) {
       art:[person(false),person(true)]},
     {key:"age", title:"Which age group are you in?",
       options:["Under 13","13–17","18–24","25–34","35–44","45–54","55–64","65+"]},
-    {key:"place", title:"What connects you to Jamshedpur?",
-      options:["I live here","I study here","I work here","None of these"],
-      art:[house,cap,work,'<circle cx="50" cy="50" r="35" fill="ivory"/><path d="M26 26L74 74"/>']},
+    {key:"place", title:"What do you currently do?",
+      options:["School student","College student","Employed","Self-employed","Homemaker","Retired","Looking for work","Prefer not to say"],
+      art:[cap,cap,work,work,house,person(false),work,'<circle cx="50" cy="50" r="35" fill="ivory"/><path d="M26 26L74 74"/>']},
     {key:"glue", title:"Have you used glue in the last 12 months?", options:["Yes","No"]}
   ];
   const answers = s.opening ??= [];
@@ -101,7 +101,7 @@ function startOpening(screen, welcome, proceed) {
       const next=screen.querySelector("#next");
       next.disabled=!ties.size;
       next.onclick=()=>{
-        saveOpening({D00:[...ties].map(i=>step.options[i])},steps[index+1].key);
+        saveOpening({D03:[...ties].map(i=>step.options[i])},steps[index+1].key);
         show(index+1);
       };
       buttons.forEach((button,i)=>button.onclick=()=>{

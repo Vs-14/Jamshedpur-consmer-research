@@ -82,3 +82,11 @@
 .usage .count-icon{display:grid;place-items:center;min-width:44px;height:34px;border:2px solid;border-radius:10px;background:ivory;font-size:20px}
 .usage .pick[aria-pressed=true] .count-icon{background:#ffcf45}
 .usage .pick:after{width:17px;line-height:17px;font-size:12px;right:3px;top:3px}
+.occasion .pick[data-rank]:not([data-rank=""])::after{content:attr(data-rank);background:#182638;color:white;border-radius:50%;min-width:1.6em;line-height:1.6em}
+.model-scene{display:grid;place-items:center;background:#ffdf87;border:2px solid #182638;border-radius:18px;overflow:hidden}
+.model-scene svg{height:clamp(128px,24vh,210px);max-width:100%}
+@media(prefers-reduced-motion:no-preference){
+ .model-scene .model-roof{animation:fit-roof 2s ease-in-out 2}
+ @keyframes fit-roof{0%,100%{transform:translateY(-20px)}50%,75%{transform:translateY(0)}}
+}
+.occasion .shelf-pack img{height:105px;max-width:100%;object-fit:contain}

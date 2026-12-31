@@ -45,12 +45,12 @@ function playApplication(screen, game, back, finish) {
   screen.innerHTML = `<div class="apply-game ${game}-game">
     <div class="stephead"><button class="previous" id="back">← Back</button>
     <small>Quick challenge</small><button id="skip-game" class="previous">Skip</button></div>
-    <h2 id="prompt" tabindex="-1">${shoe?"Glue the loose toe edge!":"Stick the photo in place!"}</h2>
-    <p>${shoe?"Trace the yellow curve around the toe.":"Tap or drag to apply glue to the back of the photo."} You have ${seconds} seconds from your first dab.</p>
+    <h2 id="prompt" tabindex="-1">${shoe?"Glue the loose toe edge!":"Attach the dollhouse roof!"}</h2>
+    <p>${shoe?"Trace the yellow curve around the toe.":"Tap or drag to apply glue to the back of the roof panel."} You have ${seconds} seconds from your first dab.</p>
     <div class="game-clock"><strong>${seconds.toFixed(1)} s</strong></div>
     <div class="workbench">
       <div class="photo-card">
-        <svg class="glue-pad" viewBox="0 0 400 300" tabindex="0" role="application" aria-label="${shoe?"Loose toe edge. Use left and right arrows along the edge":"Back of photo"}. Tap or drag to apply glue. With a keyboard use arrows to move, and press or hold Space to apply.">
+        <svg class="glue-pad" viewBox="0 0 400 300" tabindex="0" role="application" aria-label="${shoe?"Loose toe edge. Use left and right arrows along the edge":"Back of the roof panel"}. Tap or drag to apply glue. With a keyboard use arrows to move, and press or hold Space to apply.">
           ${shoe ? soleSurface() : `<defs><pattern id="grain" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r=".7" fill="#e3dbc9"/></pattern></defs>
           <rect width="400" height="300" fill="#fffef7"/><rect width="400" height="300" fill="url(#grain)"/>`}
           <g class="trail" ${shoe?'clip-path="url(#sole-mask)" transform="rotate(-9 200 150)"':""} fill="none" stroke-linecap="round" stroke-linejoin="round">
@@ -69,12 +69,7 @@ function playApplication(screen, game, back, finish) {
           </g>
         </svg>
         ${shoe ? "" : `<svg class="photo-front" viewBox="0 0 400 300" aria-hidden="true">
-          <rect width="400" height="300" fill="#fffef7"/><rect x="14" y="14" width="372" height="258" fill="#ffc572"/>
-          <circle cx="267" cy="103" r="52" fill="#fff19a"/>
-          <path fill="#9285c6" d="M14 183l111-116 111 127 105-75 45 44v88H14Z"/>
-          <path fill="#f9f4fa" d="M87 107l38-40 35 40-24-8-11 10-14-12Z"/>
-          <path fill="#368e86" d="M14 147q86 3 191 76 97-59 181-44v93H14Z"/>
-          <path fill="#79dcea" d="M14 219h372v53H14Z"/><path d="M56 237h70m94 15h70m-24-21h56" stroke="white" stroke-linecap="round" stroke-width="5"/>
+          <rect width="400" height="300" fill="#fffaf0"/>${dollhouse()}
         </svg>`}
       </div>
     </div>
@@ -105,7 +100,7 @@ function playApplication(screen, game, back, finish) {
     lift();
     $("aim").setAttribute("visibility","hidden");
     root.classList.add("finished");
-    note.textContent=shoe?"Back on your feet!":"Photo in place!";
+    note.textContent=shoe?"Back on your feet!":"Roof in place!";
     setTimeout(()=>{ if(root.isConnected) finish(); },950);
   }
   function paint(px,py) {
