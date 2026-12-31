@@ -96,6 +96,13 @@ Object.assign(reactions,{
   "Someone showed me":"🫴","Bought for someone else":"🎁","Seeing the full pack":"📦","Asking who bought it":"💬",
   "Checking a past project":"🔍","No suitable task":"🤷","Prefer another method":"🛠️","Need more information":"💡"
 });
+Object.assign(reactions,{
+  "Only my own idea":"💡","Other plastic":"🧴","Screws or clips":"🔩","Professional repair":"🛠️",Replacement:"🛍️",
+  "My usual choice":"🔁","I buy it occasionally":"📅","First purchase":"🛍️","Didn’t know it then":"❓",
+  "Asking someone familiar with it":"💬","Seeing it in a shop":"🏪","Hearing the name":"👂","I guessed":"🤔",
+  "1–39%":"◔","40–60%":"◑","61–99%":"◕","Reliable results":"🛡️","Didn’t consider it":"🤷",
+  "Cost more":"💰","Less suitable":"🧩","Trusted the other brand":"⭐"
+});
 function tilePicture(label) {
   if(["DOMS","B-7000"].includes(label)) label="Glue";
   if(!reactions[label]&&!packPhotos[label]&&!occasionArt[label]) return '<span class="reaction" aria-hidden="true">💬</span>';

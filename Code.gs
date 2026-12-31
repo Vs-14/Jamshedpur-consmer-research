@@ -1,7 +1,7 @@
 // Bound Google Sheet script for the testing branch. GitHub Pages does not deploy this file.
 const META = ["participantId","seq","role","status","lastQuestion","startedAt","updatedAt","studyVersion"];
 const CONSUMER = [
-  ["D02","Gender"],["D01","Age group"],["D03","Occupation or current roles"],["U01","Used glue in last 12 months"],
+  ["D02","Gender"],["D01","Age group"],["D03","Primary activity"],["U01","Used glue in last 12 months"],
   ["R01","First brand recalled"],["F01","Brands heard of"],
   ["L01","Last glue job"],["L09","Art/craft inspiration"],["L02","Materials joined"],["L03","Glue used"],["L07","Usual purchase"],
   ["L11","Why chosen"],["L12","How obtained"],["L13","First request in shop"],["L14","Who recommended it"],["L08","Other options considered"],["L05","Result of job"],

@@ -91,7 +91,7 @@ function walk(i,a,ids){
  if(q.id==='T12')assert.equal(opts.includes('Fevibond'),a.T04!=='None');
  if(q.id==='T15')assert.equal(opts.includes('Fevibond'),a.T14==='Bought glue'&&a.T02!=='Never stocked');
  if(q.id==='T13')assert(opts.includes('Fevibond'));
- const cases={T02:opts,T04:['None','1–5',unsure],T06:['Never','Once'],T09:['Bought a different glue','Left without buying'],T07:['Repair','No glue customers in 30 days'],T17:['None','About half','All',unsure],T11:['A specific brand','Just glue'],T13:['Fevibond','No advice'],T14:opts};
+ const cases={T02:opts,T04:['None','1–5',unsure],T06:opts,T09:['Bought a different glue','Left without buying'],T07:['Repair','No glue customers in 30 days'],T17:opts,T11:['A specific brand','Just glue'],T13:['Fevibond','No advice'],T14:opts};
  for(const choice of cases[q.id]||[opts[0]])if(opts.includes(choice)) walk(i+1,{...a,[q.id]:choice},[...ids,q.id]);
 }
 walk(0,{},[]);

@@ -57,7 +57,7 @@ function retailerTiles(screen,q,options,value,answers,back,choose){
   if(q.id==="T05") fields.context=()=>answers.T04+" customers asked by name";
   if(q.id==="T13" && answers.T12 && !["Other",unsure].includes(answers.T12))
     fields.context=()=>"They asked for "+answers.T12;
-  if(q.id==="T08" && answers.T02==="Never stocked" && answers.T13==="Fevibond") options=options.filter(label=>label!=="In stock");
+  if(q.id==="T03" && answers.T02==="Stopped stocking") fields.text="Why did you stop stocking Fevibond?";
   if(q.id==="T08" && answers.T13!=="Other") fields.context=()=>"Your suggestion · "+answers.T13;
   if(q.id==="T10" && !["In stock","Temporarily out"].includes(answers.T02)) fields.text="What would encourage you to stock Fevibond?";
   const logos=q.id==="T12";

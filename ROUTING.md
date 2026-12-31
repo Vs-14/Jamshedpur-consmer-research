@@ -2,6 +2,22 @@
 
 This review follows the active English consumer and retailer forms. The earlier consumer pilot at `?preview=full` is a separate historical questionnaire. Use `?test` or `?role=retailer&test` when rehearsing.
 
+## Checks within a screen
+
+| Question | Rule |
+|---|---|
+| Gender and age | One tile each. The third gender tile means another gender. Old opt-out answers are never relabelled. |
+| Main activity D03 | Choose one primary role. A working student chooses their main activity. Under 13 sees school or Other. Teens do not see retired. School is shown through the 18–24 band. Other accepts optional details. Changing the age clears an incompatible role. |
+| Brands F01 and jobs F23 | None of these clears the other choices. Choosing a specific answer removes None. |
+| Inspiration L09 | Multiple sources can coexist. Only my own idea stands alone. |
+| Materials L02, F03, F26 and retail tasks T05 | Not sure stands alone. Acrylic and other plastics are separate options. |
+| Alternatives L08, S1alt, S2alt | Nothing else stands alone. Personal project alternatives depend on materials and task. Sewing requires fabric or leather, and staples and paper clips require paper or cardboard. |
+| Trial factors X04 | Nothing excludes all ranked choices. Removing an item updates the order. |
+| Ideal glue P04 | Three different priorities. Tapping a selected priority again removes it. |
+| Usage F04 and F19 | One answer per group. Both groups require answers. Main Fevibond users choose solo or combined use. People who named another product can indicate Fevibond was a secondary glue. |
+
+Other opens an optional detail panel. Changing the answer removes the panel and clears its link from the response on confirmation. Previous uploads have separate retention in Drive.
+
 ## Consumer decisions
 
 | Earlier answer | Problem in the earlier route | What happens in testing |
@@ -20,7 +36,7 @@ This review follows the active English consumer and retailer forms. The earlier 
 | Heard of Fevibond, never used | People can buy for someone else and cannot rate satisfaction. | Ask source, purchase and trial barrier. L15 replaces the general barrier when a specific comparison is available. A buyer can report buying for someone else. No past task, confidence or satisfaction. |
 | Unsure of personal use | A definite reason for never trying would be misleading. | F22 replaces the trial barrier. No task, frequency, lapse, satisfaction or confidence. |
 | Potential uses | Asking everyone where they would buy ignores disinterest and prior purchases. | F26 asks which materials to demonstrate only if a use was selected. F24 asks prospective channel only without a confirmed purchase. None skips both. F25 asks why only for recent glue users without an existing trial barrier. |
-| Fevibond on last job | Rechecking use, purchase and materials duplicates the project block. | L03 implies recent F02. F04 and F19 ask frequency and solo or combined use. Shop purchase asks outlet type only. Online purchase skips F07 and F15. |
+| Fevibond on last job | Rechecking use, purchase and materials duplicates the project block. | L03 implies recent F02 unless F21 indicates a guess or uncertainty. In that case use and purchase remain uncertain, and the form skips frequency, satisfaction and confidence. F04 and F19 ask frequency and solo or combined use. Shop purchase asks outlet type only. Online purchase skips F07 and F15. |
 | Another glue on last job, recent Fevibond use | A secondary glue might have been used on the same job. | F19 checks this. Only a definite separate job opens F10. Uncertain project linkage skips that detail. |
 | Lapsed user | Previous use can relate to an older, different task. | F10 asks about that task. Only a remembered task opens F03 and F12. Ask F14 only if other glue was used during the year. |
 | Confirmed user | A general confidence question was vague. | F18 asks about choosing suitable materials. F05 asks satisfaction. Both require use. |
@@ -32,17 +48,17 @@ This review follows the active English consumer and retailer forms. The earlier 
 
 | Situation | Routing rule and rationale |
 |---|---|
-| Stocked or temporarily out | T06 measures recent stockouts. Stopped or never stocked gets T03 instead. Uncertain stock skips both. T10 adapts to selling or stocking. |
+| Stocked or temporarily out | T06 includes today, so a currently empty shelf cannot have zero outages. A former stockist cannot select unfamiliarity as the reason for stopping. Stopped or never stocked gets T03 instead. Uncertain stock skips both. T10 adapts to selling or stocking. |
 | No known requests | Skip T05, T09 and T16. T04 None excludes Fevibond from T12 because that would contradict the same period. A correction link returns to T04. Unsure still allows Fevibond. |
 | Requests, possible stock gap | T09 allows all requests filled unless never stocked. T16 asks for a substitute only after another glue was bought. |
 | No recent customer | Skip the entire last-visit block and brand share. Positive demand removes this contradictory option. |
-| Customers ask by name | T17 estimates share in bands. All goes directly to T12. None excludes a specific brand in T11 and offers a correction. A mixed share asks how the last customer requested glue. |
+| Customers ask by name | T17 separates None, 1–39%, 40–60%, 61–99% and All, with a separate unsure option. All goes directly to T12. None excludes a specific brand in T11 and offers a correction. A mixed share asks how the last customer requested glue. |
 | Recommendation | T13 already included Fevibond. It stays available even if someone recommended a product sold elsewhere. No advice or uncertain advice skips T08. A never-stockist cannot cite having Fevibond in stock. |
 | Sale | T15 contains Fevibond for a glue sale unless never stocked. Correct stock from that screen if needed. A non-glue sale shows alternatives. T18 asks the perceived purchase reason only after a sale. No sale or unknown outcome skips both and the packing game. |
 
 ## Sheet segments
 
-The app sends four derived fields in each consumer snapshot. Filter for complete responses and study version v8.1-testing. Raw answers remain available for review.
+The app sends four derived fields in each consumer snapshot. Filter for complete responses and study version v8.2-testing. Raw answers remain available for review.
 
 - `awarenessSegment` distinguishes prior name awareness, pack-only recognition, unfamiliarity and uncertainty.
 - `usageSegment` distinguishes first use, repeat use, unclear recent frequency, lapsed, never, unsure and use not asked.
@@ -59,6 +75,8 @@ The app sends four derived fields in each consumer snapshot. Filter for complete
 
 ## Verification
 
-Run `node tests/routes.js` for the active decision table. It checks 9,528 consumer combinations covering 1,308 distinct screen sequences with story selections held fixed and 1,206 retailer combinations. Equivalent choices are grouped by their effects. `node tests/rules.js` separately checks shoe actions, attachment methods, advice, demand, sale outcomes and the earlier pilot. These counts are simulated cases, not individual field interviews.
+Run `python tests/options.py` to exercise role changes, reloads and both tap orders for 686 ordered pairs across 11 multi-select questions using representative option sets. The three-priority builder is checked in `tests/opening.py`.
+
+Run `node tests/routes.js` for the active decision table. It checks 9,528 consumer combinations covering 1,308 distinct screen sequences with story selections held fixed and 2,988 retailer combinations. Equivalent choices are grouped by their effects. `node tests/rules.js` separately checks shoe actions, attachment methods, advice, demand, sale outcomes and the earlier pilot. These counts are simulated cases, not individual field interviews.
 
 Run `python tests/journeys.py audit.html` for screen-by-screen practice transcripts. `tests/opening.py` covers three viewport sizes, game interaction, backtracking, pricing and the bottle. `tests/resume.py` intercepts all uploads and checks reloading, retry, repeat participation and separation of practice data.

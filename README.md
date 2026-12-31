@@ -19,6 +19,7 @@ node tests/rules.js
 node tests/routes.js
 node tests/rows.js
 python tests/journeys.py audit.html
+python tests/options.py
 python tests/opening.py
 python tests/resume.py
 ```

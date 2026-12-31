@@ -1,3 +1,13 @@
+// One primary activity per respondent. Keep labels stable when the age changes.
+function roleOptions(age) {
+  if(age===0) return ["School student","Other"];
+  return [
+    ...(age<=2?["School student"]:[]),
+    "College student","Vocational trainee","Employee","Self-employed","Homemaker",
+    ...(age>=2?["Retired"]:[]),"Other"
+  ];
+}
+
 // Each opening answer is sent to the sheet through saveOpening() in app.js.
 function startOpening(screen, welcome, proceed) {
   const house = `<path fill="#fffaf0" d="M22 46v34h56V46L50 21Z"/>
@@ -50,13 +60,11 @@ function startOpening(screen, welcome, proceed) {
     </g>`;
   }
   const steps = [
-    {key:"gender", title:"What’s your gender?", options:["Male","Female","Prefer not to say"],
+    {key:"gender", title:"What’s your gender?", options:["Male","Female","Another gender"],
       art:[person(false),person(true)]},
     {key:"age", title:"Which age group are you in?",
       options:["Under 13","13–17","18–24","25–34","35–44","45–54","55–64","65+"]},
-    {key:"place", title:"What do you currently do?",
-      options:["School student","College student","Employed","Self-employed","Homemaker","Retired","Looking for work","Prefer not to say"],
-      art:[cap,cap,work,work,house,person(false),work,'<circle cx="50" cy="50" r="35" fill="ivory"/><path d="M26 26L74 74"/>']},
+    {key:"place", title:"Which best describes your main activity?"},
     {key:"glue", title:"Have you used glue in the last 12 months?", options:["Yes","No"]}
   ];
   const answers = s.opening ??= [];
@@ -72,14 +80,20 @@ function startOpening(screen, welcome, proceed) {
       return;
     }
     const step = steps[index];
+    if(step.key==="place"){
+      step.options=roleOptions(answers[1]);
+      const icons={"School student":cap,"College student":cap,"Vocational trainee":work,
+        Employee:work,"Self-employed":work,Homemaker:house,Retired:person(false),Other:occasionArt.Other};
+      step.art=step.options.map(label=>icons[label]);
+    }
     s.current=step.key;
     save();
     screen.classList.add("opening");
     const local = step.key==="place";
-    const ties = new Set(local ? answers[index] : []);
+    const selected=local?step.options.indexOf(answers[index]):-1;
     const tiles = step.options.map((label,i)=>{
       const icon = step.key === "age" ? walker(stages[i],i) : step.art?.[i];
-      return `<button class="pick" aria-pressed="${local?ties.has(i):answers[index]===i}">
+      return `<button class="pick" aria-pressed="${local?selected===i:answers[index]===i}">
         ${icon ? `<svg aria-hidden="true" viewBox="0 0 100 100" stroke="currentColor" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round">${icon}</svg>` : ""}
         <span>${label}</span></button>`;
     }).join("");
@@ -89,42 +103,54 @@ function startOpening(screen, welcome, proceed) {
       </div>
       <h2 tabindex="-1">${step.title}</h2>
       ${step.key==="glue" ? glueScene(answers[0], answers[1], ...stages[answers[1]]) : ""}
-      ${local?"<p>Tap all that apply.</p>":""}
+      ${local?"<p>Choose one main role.</p>":""}
       <div class="choices ${step.key}">${tiles}</div>
       ${local?'<div class="actions"><button id="next" class="btn btn-primary">Continue <span>→</span></button></div>':""}`;
     const scene = screen.querySelector(".glue-scene");
     if(scene) poseGlue(scene,false,0);
     const back = screen.querySelector("#previous");
-    back.onclick = () => { if (!pending) show(index-1); };
+    back.onclick = () => { if (!pending) {cancelRecording();show(index-1);} };
     const buttons = screen.querySelectorAll(".pick");
     if(local){
       const next=screen.querySelector("#next");
-      next.disabled=!ties.size;
+      let extra=null;
+      function select(label){
+        answers[index]=label;
+        buttons.forEach((b,j)=>b.setAttribute("aria-pressed",step.options[j]===label));
+        next.disabled=!label;
+        if(label==="Other" && !extra){
+          extra=otherPanel("D03",busy=>{next.disabled=busy;});
+          screen.querySelector(".choices").after(extra.box);
+        } else if(label!=="Other" && extra){
+          cancelRecording();
+          extra.box.remove();
+          extra=null;
+        }
+        save();
+      }
+      select(step.options[selected]);
       next.onclick=()=>{
-        saveOpening({D03:[...ties].map(i=>step.options[i])},steps[index+1].key);
+        if(pending || next.disabled || staleTab()) return;
+        pending=true;
+        if(extra) commitOther("D03",extra.read());
+        cancelRecording();
+        saveOpening({D03:answers[index]},steps[index+1].key);
         show(index+1);
       };
-      buttons.forEach((button,i)=>button.onclick=()=>{
-        const none=step.options.length-1;
-        if(ties.has(i)) ties.delete(i);
-        else {
-          if(i===none) ties.clear();
-          ties.delete(none);
-          ties.add(i);
-        }
-        answers[index]=[...ties];
-        save();
-        buttons.forEach((b,j)=>b.setAttribute("aria-pressed",ties.has(j)));
-        next.disabled=!ties.size;
-      });
+      buttons.forEach((button,i)=>button.onclick=()=>select(step.options[i]));
     } else buttons.forEach((button,i)=>{
       button.onclick = () => {
         if(pending) return;
         answers[index]=i;
         buttons.forEach((b,j)=>b.setAttribute("aria-pressed",i===j));
         pending=true;
-        if(step.key==="gender") saveOpening({D02:["Man","Woman","Prefer not to say"][i]},"age");
-        if(step.key==="age") saveOpening({D01:i===0?"Below 13":i===7?"65 and above":step.options[i]},"place");
+        if(step.key==="gender") saveOpening({D02:["Man","Woman","Another gender"][i]},"age");
+        if(step.key==="age"){
+          const roles=roleOptions(i);
+          if(!roles.includes(answers[2])) delete answers[2];
+          if(!roles.includes(s.answers.D03)) delete s.answers.D03;
+          saveOpening({D01:i===0?"Below 13":i===7?"65 and above":step.options[i]},"place");
+        }
         if(step.key==="glue") saveOpening({U01:step.options[i]},"R01");
         if(scene){
           playGlue(scene,i===0,()=>{

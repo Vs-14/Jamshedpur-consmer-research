@@ -38,14 +38,14 @@ with sync_playwright() as w:
         page.route("https://script.google.com/**",lambda r:r.abort())
         page.goto(os.getenv("SURVEY_URL","http://127.0.0.1:8080/")+"?test")
         page.tap("#start")
-        for group,n in [('gender',3),('age',8),('place',8)]:
+        for group,n in [('gender',3),('age',8),('place',7)]:
             page.wait_for_selector('.'+group)
             page.wait_for_timeout(400)
             buttons=page.locator('.pick')
             assert buttons.count()==n
-            if group=='gender': assert buttons.all_inner_texts()==['Male','Female','Prefer not to say']
+            if group=='gender': assert buttons.all_inner_texts()==['Male','Female','Another gender']
             if group=='age': assert page.locator('.age svg').count()==8
-            if group=='place': assert buttons.last.inner_text()=='Prefer not to say'
+            if group=='place': assert buttons.last.inner_text()=='Other'
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
             if width==390 and os.getenv("CAPTURE"):
                 page.screenshot(path='/workspace/'+group+'.png')
@@ -59,8 +59,13 @@ with sync_playwright() as w:
         page.locator(".place .pick").last.tap()
         assert page.locator(".place [aria-pressed=true]").count()==1
         page.locator(".place .pick").first.tap()
-        page.locator(".place .pick").nth(2).tap()
-        assert page.locator(".place [aria-pressed=true]").count()==2
+        assert page.locator(".place [aria-pressed=true]").count()==1
+        if width==320:
+            assert page.locator(".place .pick").all_inner_texts()==["School student","Other"]
+        else:
+            page.locator(".place .pick").nth(1).tap()
+            assert page.locator(".place [aria-pressed=true]").count()==1
+            assert page.locator(".place .pick").first.get_attribute("aria-pressed")=="false"
         page.tap("#next")
         def wait(q):
             page.wait_for_function('id=>s.current===id && !document.querySelector(".apply-game,.glue-scene")',arg=q)
@@ -101,7 +106,7 @@ with sync_playwright() as w:
             assert page.evaluate('!shownGames.size')
         else:
             pick('L01','Art & craft' if width==390 else 'Repair')
-            if width==390: pick('L09','My own idea',True)
+            if width==390: pick('L09','Only my own idea',True)
             pick('L02',multi=True)
             pick('L03','Fevibond' if width==390 else 'Dendrite')
             play_game(page,'photo' if width==390 else 'shoe')
