@@ -30,22 +30,28 @@ with sync_playwright() as w:
   p=b.new_page(viewport={"width":360,"height":760},reduced_motion='reduce')
   p.route("https://script.google.com/**",lambda r:r.abort())
   p.goto(base+"?test"+("&role=retailer" if "T02" in answers else ""))
-  rows=p.evaluate("""async a=>{
+  rows=p.evaluate("""async ([a,hi])=>{
     const pause=window.setTimeout.bind(window);
     window.setTimeout=(fn,ms,...args)=>pause(fn,ms<=500?0:ms,...args);
     const rows=[];
     const click=sel=>{const el=document.querySelector(sel);if(!el)throw Error(sel+" "+s.current);el.click()};
     const wait=()=>new Promise(r=>pause(r,10));
-    click("#start");
+    const label=x=>hi ? translateDisplay(x) : x;
+    const check=()=>{
+      if(!hi)return;
+      const english=[$("screen").innerText,...Array.from(document.querySelectorAll("#screen [aria-label]"),el=>el.getAttribute("aria-label"))].filter(t=>/[a-z]/i.test(t));
+      if(english.length) throw Error("English on "+s.current+" "+english.join(" / "));
+    };
+    click(hi?"#start-hi":"#start"); await wait();
     if(!retail){
       for(const [key,index] of [["gender",2],["age",2],["place",1],["glue",+(a.U01==="No")]]){
-        const el=document.querySelectorAll("."+key+" .pick")[index];
+        check();const el=document.querySelectorAll("."+key+" .pick")[index];
         rows.push([key,$("screen").querySelector("h2").textContent,el.innerText]);
         el.click();if(key==="place")click("#next");await wait();
       }
     }
     for(let i=0;!s.done&&i<60;i++){
-      if($("skip-game"))click("#skip-game");
+      check();if($("skip-game")){click("#skip-game");await wait();check();}
       const k=s.current, q=questions.find(x=>x.id===k);
       if(!q||!$("prompt"))throw Error(k+" "+$("screen").innerText.slice(0,80));
       const text=[$("prompt").textContent,document.querySelector(".context")?.textContent,$("project-prompt")?.textContent].filter(Boolean).join(" · ");
@@ -53,7 +59,7 @@ with sync_playwright() as w:
       if(document.documentElement.scrollWidth>innerWidth)throw Error("Overflow "+k);
       const pick=(sel,val)=>{
         const choices=[...document.querySelectorAll(sel+" .pick")];
-        const b=val?choices.find(el=>el.getAttribute("aria-label")===val):choices.find(el=>!["Other","Others"].includes(el.getAttribute("aria-label")));
+        const b=val?choices.find(el=>el.getAttribute("aria-label")===label(val)):choices.find(el=>![label("Other"),"Others"].includes(el.getAttribute("aria-label")));
         if(!b)throw Error(k+" missing "+val);b.click()
       };
       if(k==="F28")click("#next");
@@ -61,7 +67,7 @@ with sync_playwright() as w:
       else if(k==="W01"){click(".money button");click("#next")}
       else if(k==="F04"){pick(".frequency");pick(".confirmation",a.F19);click("#next")}
       else if(k==="R01")click(".recall button:last-child");
-      else if(k==="X04"){pick(".trial","Lower price");pick(".trial","Free sample");click("#next")}
+      else if(k==="X04"){pick(".trial","Lower price");await wait();pick(".trial","Free sample");click("#next")}
       else {pick(".choices",a[k]);if(q.type==="multi")click("#next")}
       await wait();
       if(k===s.current&&!s.done)throw Error("Stuck "+k);
@@ -69,8 +75,8 @@ with sync_playwright() as w:
       rows.push([k,text,[].concat(reply).join(" · ")]);
     }
     if(!s.done||(!retail&&s.answers.X04.join("|")!=="Lower price|Free sample"))throw Error("Incomplete");
-    return rows;
-  }""",answers)
+    check();return rows;
+  }""",[answers,os.getenv("LANGUAGE_TEST")=="hi"])
   keys={r[0] for r in rows}
   assert set(required.split())<=keys and not keys.intersection(excluded.split()),(title,keys)
   report.append(f'<details><summary>{title} · {len(rows)} screens</summary><p>Checked for inclusion <b>{required}</b><br>Checked for exclusion <b>{excluded}</b></p><ol>')

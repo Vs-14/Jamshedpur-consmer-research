@@ -55,7 +55,7 @@ function opening(step) {
   startOpening($("screen"), () => { s.current="welcome"; save(); render(); }, continuePreview);
 }
 // Keep unaided recall separate. The aided answer controls name-based follow-ups.
-const recallConflict=a=>!!a.F01&&!aware(a)&&/^fevi[ -]?bond$/i.test((a.R01||"").trim());
+const recallConflict=a=>!!a.F01&&!aware(a)&&/^(?:fevi[ -]?bond|फ़?े[वब][िी][ -]?ब[ोॉ](?:ं|न्)ड)$/i.test((a.R01||"").trim());
 const familiar=a=>!!aware(a)||a.F27==="Yes";
 const needsPriceCheck=a=>!boughtLast(a)&&a.F07!=="Yes";
 const uncertainProduct=a=>a.L03==="Fevibond"&&["I guessed",unsure].includes(a.F21);
@@ -295,13 +295,20 @@ function render() {
   $("screen").classList.toggle("shop",retail);
   const welcome = s.current === "welcome";
   if (welcome) {
-    $("screen").innerHTML = `<div class="cover">${retail ? shopScene("welcome") : illustration("welcome")}</div>
-      ${retail ? `<small>Shopkeeper interview</small><h1>Behind the counter</h1><p>Tell us what customers ask for and what you keep in stock. No customer names, please.</p>` : `<small>Everyday life · ${rebuilding?2:3} mini stories</small>
-      <h1>What would you do?</h1>
-      <p>Tell us about the things you make, decorate or repair. Then choose what you’d do in ${rebuilding?"two":"three"} short stories. There are no right answers.</p>`}
-      <button id="start" class="btn btn-primary">Let's begin <span>→</span></button>
-      <p class="note">Taking part is voluntary. You can stop anytime. ${CONFIG.SHEETS_ENDPOINT ? "We save your answers as you go, including incomplete responses." : "Preview only. Answers stay in this browser."} Please leave out personal details.</p>`;
-    $("start").onclick = () => {
+    setLanguage("en");
+    $("screen").innerHTML = `<div class="languages">
+      <h1 lang="hi">अपनी भाषा चुनें</h1><h2>Choose your language</h2>
+      <div class="choices">
+        <button id="start-hi" lang="hi" class="pick"><b aria-hidden="true">अ</b>हिन्दी</button>
+        <button id="start" class="pick"><b aria-hidden="true">A</b>English</button>
+      </div>
+      <p class="note" lang="hi">भाग लेना आपकी मर्ज़ी है। आप कभी भी रुक सकते हैं। ${rehearsal?"अभ्यास के जवाब इसी ब्राउज़र में रहेंगे।":"अधूरे जवाब भी सेव होते हैं।"} निजी जानकारी न दें।</p>
+      <p class="note">Participation is voluntary. Stop anytime. ${rehearsal?"Practice answers stay in this browser.":"We save answers as you go, including incomplete responses."} Please leave out personal details.</p>
+    </div>`;
+    const start = language => {
+      if(staleTab()) return;
+      s.language=language;
+      setLanguage(language);
       if (rebuilding) {
         return opening("gender");
       }
@@ -310,6 +317,11 @@ function render() {
       sync();
       render();
     };
+    // The archived pilot has its own English-only question set.
+    if(!retail && !rebuilding){
+      $("screen").innerHTML='<h1>Earlier survey pilot</h1><button id="start" class="btn btn-primary">Begin practice →</button>';
+    } else $("start-hi").onclick=()=>start("hi");
+    $("start").onclick=()=>start("en");
     return;
   }
   if (s.done) return thanks();
@@ -590,6 +602,7 @@ function thanks() {
 window.addEventListener("online", flush);
 setInterval(() => { if (Object.keys(pending).length) flush(); }, 15000);
 window.addEventListener("pageshow", e => { if (e.persisted) staleTab(); });
+setLanguage(s.language || "en");
 if (rebuilding && s.current!=="welcome") opening(s.current);
 else render();
 if (Object.keys(pending).length) flush();

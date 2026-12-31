@@ -2,7 +2,7 @@
 
 [Interview routing audit](ROUTING.md) · [Published consumer form](https://vs-14.github.io/Jamshedpur-consmer-research/) · [Published retailer form](https://vs-14.github.io/Jamshedpur-consmer-research/?role=retailer)
 
-The published links serve main. This branch tests different questions for brand familiarity, pack recognition, use and purchase. Choose **New response** after confirmation to reuse the phone. Reloading resumes the current interview. Testing uses separate v8 drafts. Finish older interviews on their original version.
+The published links serve main. New interviews on this branch start in Hindi or English. This branch tests different questions for brand familiarity, pack recognition, use and purchase. Choose **New response** after confirmation to reuse the phone. Reloading resumes the current interview. Testing uses separate v8 drafts. Finish older interviews on their original version.
 
 **Rehearse locally** with [consumer practice](http://localhost:8080/?test) or [retailer practice](http://localhost:8080/?role=retailer&test). Without the test parameter the form uses the configured Google endpoint, including partial answers and optional audio.
 
@@ -19,6 +19,8 @@ node tests/rules.js
 node tests/routes.js
 node tests/rows.js
 python tests/journeys.py audit.html
+python tests/language.py
+LANGUAGE_TEST=hi python tests/journeys.py
 python tests/options.py
 python tests/opening.py
 python tests/resume.py
