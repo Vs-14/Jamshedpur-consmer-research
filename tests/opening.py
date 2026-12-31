@@ -2,14 +2,20 @@ from playwright.sync_api import sync_playwright
 import os
 
 def play_game(page, game):
-    pad=page.locator(".glue-pad")
+    pad=page.locator(".game-board svg")
     pad.wait_for()
     assert page.locator(".game-clock strong").inner_text()=="3.0 s"
     r=pad.bounding_box()
     assert page.locator('.'+game+'-game').count()==1
-    if game=="photo":
-        for x,y in [(0.05,0.05),(.95,.05),(.05,.95),(.95,.95)]:
-            page.touchscreen.tap(r['x']+r['width']*x,r['y']+r['height']*y)
+    if game=="roof":
+        assert page.locator('.model-roof').count()==1
+        edges=page.locator('.roof-edge')
+        assert edges.count()==2
+        for i in [0,0,1]:
+            edges.nth(i).tap()
+            assert edges.nth(i).get_attribute("aria-pressed")=="true"
+            if not i: assert not page.locator('.finished').count()
+        assert page.locator('.game-note').inner_text()=="Roof in place!"
     else:
         for x,y in [(.02,.02),(.16,.58),(.5,.5),(.5,.26)]:
             page.touchscreen.tap(r['x']+r['width']*x,r['y']+r['height']*y)
@@ -24,7 +30,7 @@ def play_game(page, game):
         for point in curve[1:]: page.mouse.move(*point)
         assert page.locator('#glue-bead').evaluate('p=>p.getTotalLength()>300')
         page.mouse.up()
-    assert page.locator("#glue-bead").get_attribute("d")
+        assert page.locator("#glue-bead").get_attribute("d")
     page.wait_for_selector('.finished')
     page.wait_for_selector('.apply-game',state='detached')
     assert page.evaluate('!("application" in s) && !document.querySelector("#glue-bead")')
@@ -100,7 +106,7 @@ with sync_playwright() as w:
             pick('S1','Go to a cobbler')
             pick('S1why')
             wait('S2m')
-            assert page.locator('.methods .pick').count()==6
+            assert page.locator('.methods .pick').count()==4
             pick('S2m','Tape')
             pick('F23','None of these',True)
             assert page.evaluate('!shownGames.size')
@@ -109,7 +115,7 @@ with sync_playwright() as w:
             if width==390: pick('L09','Only my own idea',True)
             pick('L02',multi=True)
             pick('L03','Fevibond' if width==390 else 'Dendrite')
-            play_game(page,'photo' if width==390 else 'shoe')
+            assert not page.locator('.apply-game').count()
             pick('L12','Bought in a shop' if width==390 else 'Already had it')
             if width==390:
                 pick('L07')
@@ -121,12 +127,12 @@ with sync_playwright() as w:
             pick('S1','Try to fix it myself')
             pick('S1m','Glue')
             pick('S1p','Hot glue')
-            if width==390: play_game(page,'shoe')
+            play_game(page,'shoe')
             pick('S1r','Strong hold')
             pick('S1alt','Nothing else',True)
             pick('S2m','Glue')
             pick('S2p','Fevicol MR')
-            if width==768: play_game(page,'photo')
+            play_game(page,'roof')
             pick('S2alt','Tape',True)
             assert page.evaluate('shownGames.size===2')
             if width==768: pick('F02','More than 12 months ago')

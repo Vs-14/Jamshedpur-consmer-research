@@ -368,8 +368,8 @@ function render() {
       save();
       return bagPurchase($("screen"),s.answers.T15,render);
     }
-    const game = q.id==="S1p" ? "shoe" : q.id==="S2p" ? "photo" :
-      q.id==="L03" && ["Repair","Art & craft","Model or project"].includes(s.answers.L01) ? (s.answers.L01==="Repair" ? "shoe" : "photo") : null;
+    // A past project doesn't tell us how they would tackle either story.
+    const game = q.id==="S1p" ? "shoe" : q.id==="S2p" ? "roof" : null;
     if (rebuilding && game && drafts[q.id]!==unsure && drafts[q.id]!=="Can’t remember" && !shownGames.has(game)) {
       return playApplication($("screen"), game, () => {
         s.current = q.id;

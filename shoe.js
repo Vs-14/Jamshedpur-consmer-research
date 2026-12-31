@@ -63,15 +63,23 @@ function walkingScene(avatar) {
     <button id="replay" aria-label="Replay animation">↻</button></div>`;
 }
 
-function dollhouse(){
+function dollhouse(playing=false){
   return `<g stroke="#182638" stroke-width="4" stroke-linejoin="round">
-    <rect x="82" y="125" width="236" height="144" fill="#ffda70"/>
+    <rect x="82" y="144" width="236" height="125" fill="#ffda70"/>
     <rect x="176" y="190" width="48" height="79" rx="6" fill="#ff885e"/>
     <circle cx="210" cy="232" r="3" fill="#182638"/>
     ${[105,245].map(x=>`<rect x="${x}" y="177" width="50" height="50" fill="#acede6"/><path d="M${x+25} 177v50M${x} 202h50"/>`).join("")}
-    <g class="model-roof"><path fill="#fffaf0" d="M82 144L200 51l118 93Z"/>
+    <path fill="#fffaf0" d="M82 144L200 51l118 93Z"/>
       <circle cx="200" cy="107" r="19" fill="#93d9ff"/>
-      <path fill="#ff785b" d="M51 144L200 24l149 120-14 15L200 53 65 159Z"/></g>
+      ${playing ? ["M82 144L200 51","M318 144L200 51"].map((d,i)=>`
+        <g class="roof-edge" role="button" tabindex="0" aria-label="Glue the ${i?"right":"left"} edge" aria-pressed="false"
+           stroke-linecap="round" fill="none">
+          <path d="${d}" stroke="#182638" stroke-width="20"/>
+          <path class="strip" d="${d}" stroke="#ffce42" stroke-width="15"/>
+          <path class="bead-guide" d="${d}" stroke="#883c21" stroke-dasharray="2 10"/>
+          <path d="${d}" stroke="transparent" stroke-width="66"/>
+        </g>`).join("") : ""}
+      <g class="model-roof"><path fill="#ff785b" d="M51 144L200 24l149 120-14 15L200 53 65 159Z"/></g>
     <path d="M54 269H346" stroke-linecap="round"/>
   </g>`;
 }

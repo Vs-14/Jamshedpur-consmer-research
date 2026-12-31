@@ -39,27 +39,26 @@ function repairedToe() {
 }
 
 function playApplication(screen, game, back, finish) {
-  const shoe=game==="shoe";
+  if(game==="roof") return playRoof(screen,back,finish);
   const seconds=3, duration=seconds*1000;
   screen.onchange = screen.oninput = null;
   screen.innerHTML = `<div class="apply-game ${game}-game">
     <div class="stephead"><button class="previous" id="back">← Back</button>
     <small>Quick challenge</small><button id="skip-game" class="previous">Skip</button></div>
-    <h2 id="prompt" tabindex="-1">${shoe?"Glue the loose toe edge!":"Attach the dollhouse roof!"}</h2>
-    <p>${shoe?"Trace the yellow curve around the toe.":"Tap or drag to apply glue to the back of the roof panel."} You have ${seconds} seconds from your first dab.</p>
+    <h2 id="prompt" tabindex="-1">Glue the loose toe edge!</h2>
+    <p>Trace the yellow curve around the toe. You have ${seconds} seconds from your first dab.</p>
     <div class="game-clock"><strong>${seconds.toFixed(1)} s</strong></div>
     <div class="workbench">
-      <div class="photo-card">
-        <svg class="glue-pad" viewBox="0 0 400 300" tabindex="0" role="application" aria-label="${shoe?"Loose toe edge. Use left and right arrows along the edge":"Back of the roof panel"}. Tap or drag to apply glue. With a keyboard use arrows to move, and press or hold Space to apply.">
-          ${shoe ? soleSurface() : `<defs><pattern id="grain" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r=".7" fill="#e3dbc9"/></pattern></defs>
-          <rect width="400" height="300" fill="#fffef7"/><rect width="400" height="300" fill="url(#grain)"/>`}
-          <g class="trail" ${shoe?'clip-path="url(#sole-mask)" transform="rotate(-9 200 150)"':""} fill="none" stroke-linecap="round" stroke-linejoin="round">
-           <g ${shoe?'transform="rotate(9 200 150)"':""}>
+      <div class="game-board">
+        <svg class="glue-pad" viewBox="0 0 400 300" tabindex="0" role="application" aria-label="Loose toe edge. Use left and right arrows along the edge. Tap or drag to apply glue. With a keyboard use arrows to move, and press or hold Space to apply.">
+          ${soleSurface()}
+          <g class="trail" clip-path="url(#sole-mask)" transform="rotate(-9 200 150)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+           <g transform="rotate(9 200 150)">
            <path id="glue-rim" stroke="#228ab1" stroke-width="23"/>
            <path id="glue-bead" stroke="#92e6fa" stroke-width="18"/>
            <path id="glue-shine" stroke="#eaffff" stroke-width="5" transform="translate(-2 -3)"/></g>
           </g>
-          ${shoe ? repairedToe() : ""}
+          ${repairedToe()}
           <circle id="aim" r="14" cx="200" cy="150" fill="none" stroke="#182638" stroke-dasharray="4 3" stroke-width="2" visibility="hidden"/>
           <g id="nozzle" visibility="hidden" stroke="#182638" stroke-width="3" stroke-linejoin="round">
             <path d="M0 0l-4-22h8Z" fill="#ffbf43"/><rect x="-12" y="-29" width="24" height="10" fill="#ffbf43"/>
@@ -68,9 +67,6 @@ function playApplication(screen, game, back, finish) {
             <path fill="white" d="M0-72Q-15-52 0-52T0-72Z"/>
           </g>
         </svg>
-        ${shoe ? "" : `<svg class="photo-front" viewBox="0 0 400 300" aria-hidden="true">
-          <rect width="400" height="300" fill="#fffaf0"/>${dollhouse()}
-        </svg>`}
       </div>
     </div>
     <div class="game-note" role="status">Ready when you are</div>
@@ -81,11 +77,12 @@ function playApplication(screen, game, back, finish) {
   const paths=[...pad.querySelectorAll(".trail path")];
   // Snap finger input to the same curve as the visible repair strip.
   // Interpolate along the curve so a fast swipe never cuts across the sole.
-  const edge = shoe && $("toe-edge");
-  const points = shoe && Array.from({length:81},(_,i)=>{
+  const edge = $("toe-edge");
+  const points = Array.from({length:81},(_,i)=>{
     const p=edge.getPointAtLength(edge.getTotalLength()*i/80);
     return p.matrixTransform(edge.getCTM()).matrixTransform(pad.getCTM().inverse());
   });
+  const covered=new Set();
   let index=0;
   let active=null, end=0, done=false, drawing=false, line="", keyDown=false, x=200, y=150;
   prev.onclick=()=>{ if (!end && !done) back(); };
@@ -100,38 +97,38 @@ function playApplication(screen, game, back, finish) {
     lift();
     $("aim").setAttribute("visibility","hidden");
     root.classList.add("finished");
-    note.textContent=shoe?"Back on your feet!":"Roof in place!";
+    note.textContent=covered.size>=points.length*.8?"Toe pressed into place!":"We helped finish the repair.";
     setTimeout(()=>{ if(root.isConnected) finish(); },950);
   }
   function paint(px,py) {
     if(done || (end && performance.now()>=end)) return;
-    if(shoe) {
-      let nearest=-1, distance=29;
-      points.forEach((p,i)=>{
-        const d=Math.hypot(px-p.x,py-p.y);
-        if(d<distance){distance=d;nearest=i;}
-      });
-      if(nearest<0){lift();return;}
-      if(drawing){
-        while(index!==nearest){
-          index+=Math.sign(nearest-index);
-          line+=`L${points[index].x} ${points[index].y}`;
-        }
+    let nearest=-1, distance=29;
+    points.forEach((p,i)=>{
+      const d=Math.hypot(px-p.x,py-p.y);
+      if(d<distance){distance=d;nearest=i;}
+    });
+    if(nearest<0){lift();return;}
+    if(drawing){
+      while(index!==nearest){
+        index+=Math.sign(nearest-index);
+        covered.add(index);
+        line+=`L${points[index].x} ${points[index].y}`;
       }
-      index=nearest;
-      px=points[index].x;
-      py=points[index].y;
     }
+    index=nearest;
+    covered.add(index);
+    px=points[index].x;
+    py=points[index].y;
     if(!end) {
       end=performance.now()+duration;
       prev.disabled=skip.disabled=true;
-      note.textContent=shoe?"Follow the yellow edge":"Apply glue as you normally would";
+      note.textContent="Follow the yellow edge";
       tick();
     }
     line+=drawing?`L${px} ${py}`:`M${px} ${py}h.01`;
     paths.forEach(p=>p.setAttribute("d",line));
     drawing=true;
-    $("nozzle").setAttribute("transform",`translate(${px} ${py}) rotate(${shoe?-32:28})`);
+    $("nozzle").setAttribute("transform",`translate(${px} ${py}) rotate(-32)`);
     $("nozzle").setAttribute("visibility","visible");
   }
   function point(e) {
@@ -155,20 +152,76 @@ function playApplication(screen, game, back, finish) {
     if(done||active!==null||!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"," "].includes(e.key))return;
     e.preventDefault();
     if(e.key===" ")keyDown=true;
-    if(shoe){
-      const step=e.key===" " ? 0 : ["ArrowLeft","ArrowUp"].includes(e.key) ? -4 : 4;
-      const target=Math.max(0,Math.min(points.length-1,index+step));
-      if(!keyDown)index=target;
-      ({x,y}=points[target]);
-    } else {
-      x=Math.max(0,Math.min(400,x+(e.key==="ArrowLeft"?-20:e.key==="ArrowRight"?20:0)));
-      y=Math.max(0,Math.min(300,y+(e.key==="ArrowUp"?-20:e.key==="ArrowDown"?20:0)));
-    }
+    const step=e.key===" " ? 0 : ["ArrowLeft","ArrowUp"].includes(e.key) ? -4 : 4;
+    const target=Math.max(0,Math.min(points.length-1,index+step));
+    if(!keyDown)index=target;
+    ({x,y}=points[target]);
     const aim=$("aim");aim.setAttribute("visibility","visible");aim.setAttribute("cx",x);aim.setAttribute("cy",y);
     if(keyDown)paint(x,y);
   };
   pad.onkeyup=e=>{if(e.key===" "){keyDown=false;lift();}};
   pad.onblur=()=>{keyDown=false;lift();};
+  $("prompt").focus({preventScroll:true});
+  window.scrollTo(0,0);
+}
+
+// The two glue strips sit on the fixed gable. Only the red cardboard roof moves.
+function playRoof(screen,back,finish){
+  screen.onchange=screen.oninput=null;
+  screen.innerHTML=`<div class="apply-game roof-game">
+    <div class="stephead"><button class="previous" id="back">← Back</button>
+      <small>Quick challenge</small><button class="previous" id="skip-game">Skip</button></div>
+    <h2 id="prompt" tabindex="-1">Attach the roof!</h2>
+    <p>Tap both yellow edges to glue the roof on. You have 3 seconds from your first tap.</p>
+    <div class="game-clock"><strong>3.0 s</strong></div>
+    <div class="workbench game-board">
+      <svg viewBox="0 -70 400 370" role="group" aria-label="Cardboard dollhouse">
+        <rect y="-70" width="400" height="370" fill="#ace9df"/>
+        <path d="M0 244Q75 203 144 241T310 224Q359 207 400 230V300H0Z" fill="#78cbb0"/>
+        <ellipse fill="#51ae98" cx="200" cy="272" rx="155" ry="11"/>
+        ${dollhouse(true)}
+      </svg>
+    </div>
+    <div class="game-note" role="status">Start on either side</div>
+  </div>`;
+  const root=screen.querySelector(".roof-game");
+  const edges=[...root.querySelectorAll(".roof-edge")];
+  const note=root.querySelector(".game-note"),clock=root.querySelector("strong");
+  let deadline=0,done=false;
+  function place(assisted){
+    if(done || !root.isConnected) return;
+    done=true;
+    root.classList.add("finished");
+    clock.textContent=assisted?"Time’s up":"✓ Done";
+    edges.forEach(edge=>edge.setAttribute("aria-disabled","true"));
+    note.textContent=assisted?"We helped finish the roof.":"Roof in place!";
+    setTimeout(()=>{if(root.isConnected) finish();},950);
+  }
+  function tick(){
+    if(done || !root.isConnected) return;
+    const left=Math.max(0,deadline-performance.now());
+    clock.textContent=(Math.ceil(left/100)/10).toFixed(1)+" s";
+    if(!left) return place(true);
+    requestAnimationFrame(tick);
+  }
+  function glue(edge){
+    if(done || edge.getAttribute("aria-pressed")==="true") return;
+    if(deadline && performance.now()>=deadline) return place(true);
+    edge.setAttribute("aria-pressed","true");
+    if(deadline) return place(false);
+    deadline=performance.now()+3000;
+    $("back").disabled=$("skip-game").disabled=true;
+    note.textContent="Tap the other yellow edge";
+    tick();
+  }
+  edges.forEach(edge=>{
+    edge.onclick=()=>glue(edge);
+    edge.onkeydown=e=>{
+      if(e.key==="Enter" || e.key===" "){e.preventDefault();glue(edge);}
+    };
+  });
+  $("back").onclick=back;
+  $("skip-game").onclick=finish;
   $("prompt").focus({preventScroll:true});
   window.scrollTo(0,0);
 }
