@@ -36,12 +36,17 @@ function submit(role,participantId,seq,answers){
   assert(response.ok,response.error);
 }
 submit("consumer","EF-abcdef",1,{F20:"No",F23:["Shoe repair"]});
-submit("consumer","EF-abcdef",2,{F20:"No",F23:["None of these"],X04:["Free sample","Lower price"]});
+const group={awarenessSegment:"Unfamiliar",usageSegment:"Use not asked",purchaseSegment:"Purchase not asked",consumerSegment:"Never heard"};
+submit("consumer","EF-abcdef",2,{...group,F20:"No",F23:["None of these"],X04:["Free sample","Lower price"]});
 submit("consumer","EF-abcdef",1,{F20:"Yes"});
 submit("consumer","EF-abcdeg",1,{L03:"DOMS",W02:"three small shoe repairs"});
 submit("retailer","EF-abcdeh",1,{T17:"About half",T18:"Price"});
 const [headers,a,b]=tabs.Consumers.rows;
 assert.equal(tabs.Consumers.rows.length,3);
+for(const [key,value] of Object.entries(group)){
+  assert.equal(a[headers.indexOf(key)],value);
+  assert(!tabs.Retailers.rows[0].includes(key));
+}
 assert.equal(a[headers.indexOf("X04")],"Free sample | Lower price");
 assert.equal(a[headers.indexOf("F23")],"None of these");
 assert.equal(b[headers.indexOf("L03")],"DOMS");

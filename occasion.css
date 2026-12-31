@@ -90,3 +90,4 @@
  @keyframes fit-roof{0%,100%{transform:translateY(-20px)}50%,75%{transform:translateY(0)}}
 }
 .occasion .shelf-pack img{height:105px;max-width:100%;object-fit:contain}
+#impression{display:block;width:100%;font:inherit;border:2px solid var(--ink);border-radius:12px;padding:12px;margin:12px 0;background:#fff}

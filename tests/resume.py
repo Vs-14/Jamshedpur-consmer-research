@@ -42,7 +42,7 @@ with sync_playwright() as w:
     p.reload()
     assert p.input_value("#brand-name")=="Test recall"
     p.click("#next")
-    p.locator(".brands .pick").first.click()
+    p.get_by_role("button",name="Fevibond",exact=True).click()
     p.evaluate("flush()")
     before = p.evaluate("[s.id,s.orders,s.answers,s.startedAt,s.draft]")
     p.close()
@@ -53,7 +53,7 @@ with sync_playwright() as w:
     p.wait_for_function("s.current==='U06'")
     print("Opening, text, selection order, close and reopen passed")
     # Move to the pricing screen and exercise the actual controls.
-    p.evaluate("s.current='W01';render()")
+    p.evaluate("s.answers.W00='Yes';s.current='W01';render()")
     p.locator(".money .pick").nth(1).click()
     p.reload()
     assert p.inner_text("#total")=="₹20"
@@ -72,6 +72,7 @@ with sync_playwright() as w:
     online = True
     p.click("#retry")
     p.wait_for_function("!pending[s.id]")
+    assert {"awarenessSegment","usageSegment","purchaseSegment","consumerSegment"} <= sent[-1]["answers"].keys()
     assert sent[-1]["status"]=="complete" and sent[-1]["answers"]["W01"]=="₹20"
     assert all(r["participantId"]==before[0] and "deviceId" not in r and "fieldworker" not in r for r in sent)
     assert p.is_enabled("#new")

@@ -13,6 +13,9 @@ const CONSUMER = [
   ["F10","Last Fevibond use"],["F12","Why used"],["F05","Satisfaction"],["F14","Why stopped"],["F06","Why never tried"],
   ["F20","Recognised pack before today"],["F21","Recognition cue"],["F22","Help resolving uncertainty"],
   ["F23","Potential uses after prompt"],["F24","Where would look"],["F25","Reason for poor fit"],["F26","Materials for demonstration"],
+  ["F27","Prior name awareness clarification"],["F28","First pack impression"],
+  ["F30","First ever use"],["F31","Reason for returning"],["L15","Comparison on last job"],["W00","Would personally buy"],
+  ["awarenessSegment","Prior recognition"],["usageSegment","Personal usage"],["purchaseSegment","Purchase history"],["consumerSegment","Awareness and use"],
   ["X04","Trial prompts in selected order"],["F13","Problem most worth avoiding"],["W01","Max price for three jobs"],["W02","Example priced"],["P04","Ideal glue: top 3"]
 ];
 const RETAILER = [

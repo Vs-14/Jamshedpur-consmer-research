@@ -85,6 +85,10 @@ with sync_playwright() as w:
         page.locator(".glue .pick").nth(int(width==320)).tap()
         pick('F01','None of these' if width==320 else 'Fevibond',True)
         if width==320:
+            pick('F20','No')
+            wait('F28')
+            page.fill('#impression','A red tube')
+            page.tap('#next')
             pick('U06')
             wait('S1')
             assert page.locator('.shoe-actions .pick').all_inner_texts()==['Go to a cobbler','Buy a new pair','Try to fix it myself']
@@ -93,7 +97,6 @@ with sync_playwright() as w:
             wait('S2m')
             assert page.locator('.methods .pick').count()==6
             pick('S2m','Tape')
-            pick('F20','No')
             pick('F23','None of these',True)
             assert page.evaluate('!shownGames.size')
         else:
@@ -134,21 +137,26 @@ with sync_playwright() as w:
                 assert page.is_disabled('#next')
                 page.locator('.confirmation .pick').first.tap()
                 page.tap('#next')
+                pick('F30','Yes')
                 wait('F05')
                 assert page.evaluate('s.answers.F04==="Once" && s.answers.F19==="On its own" && s.answers.F02===recent')
+                page.tap('#back')
                 page.tap('#back')
                 assert page.locator('.usage [aria-pressed=true]').count()==2
                 page.tap('#next')
             else:
                 page.tap('#back')
                 pick('F07','No')
+                pick('L15','Less suitable')
                 pick('F10')
                 pick('F03','Acrylic',True)
                 pick('F12','Strong hold')
+            if width==390: pick('F30','Yes')
             pick('F05')
             if width==768: pick('F14')
         pick('X04','Free sample',True)
         if width!=320: pick('F13')
+        if width!=390: pick('W00','Yes')
         wait('W01')
         assert page.locator('.note-art').count()==4
         assert 'three' in page.inner_text('#prompt')

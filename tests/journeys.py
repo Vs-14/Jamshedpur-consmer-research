@@ -8,11 +8,11 @@ active={"U01":"Yes","F01":"Fevibond","L01":"Repair","L03":"Fevibond","L12":"Boug
 shop={"T02":"In stock","T04":"1–5","T06":"Once","T07":"Repair","T05":"Repair","T17":"About half","T11":"A specific brand","T12":"Fevibond","T13":"Fevibond","T14":"Bought glue","T15":"Fevibond"}
 runs=[
  ("Unfamiliar, no glue use, interested",dict(new,F20="No",F23="Shoe repair",F26="Leather or rexine",F24="Hardware shop"),"F20 F23 F26 F24","F02 F03 F09 F18 F06 F07 F05 L01 F13"),
- ("Uncertain pack, no relevant task",dict(new,F20="Not sure",F23="None of these"),"F22 F23","F02 F06 F24 F26 F25"),
+ ("Uncertain pack, no relevant task",dict(new,F20="Not sure",W00="No",F23="None of these"),"F22 F23","F02 F06 F24 F26 F25 W01"),
  ("Pack recognised, lapsed category user",dict(new,F20="Yes",F02="More than 12 months ago",F07="No",F10="Repair"),"F21 F10 F03 F12 F05","F09 F14 F04 F15"),
  ("Aware, bought for someone else",dict(new,F01="Fevibond",F02="Never",F07="Yes",F06="Bought for someone else"),"F09 F15 F06 F23 F26","F20 F05 F18 F24"),
  ("Current user, shop purchase",active,"L07 L13 L14 F15 F04 F05","F02 F07 F10 F03 F12 F06 F14"),
- ("Recognised by use, online purchase",dict(active,F01="None of these",L12="Quick delivery app"),"F21 F04 F05","F20 F02 F09 L13 F07 F15"),
+ ("Recognised by use, online purchase",dict(active,F01="None of these",L12="Quick delivery app"),"F21 F04 F05","F02 F09 L13 F07 F15"),
  ("Different project, recent use",dict(active,L03="DOMS",F02="In the past 12 months",F19="No",F10="Art & craft",L12="Someone else got it"),"F02 F04 F10 F03 F12","L07 L11 L13 L14 F14"),
  ("Uncertain use, another glue",dict(active,L03="B-7000",F02="Not sure",F07="Not sure",F23="None of these"),"F22 F25","F10 F12 F06 F05 F15"),
  ("New to Fevibond, uses another brand",dict(active,F01="None of these",L03="DOMS",F20="No",F23="Model or project",F26="Acrylic"),"F23 F24 F26","F09 F02 F07 F05 F06 F18"),
@@ -55,7 +55,8 @@ with sync_playwright() as w:
         const b=val?choices.find(el=>el.getAttribute("aria-label")===val):choices.find(el=>!["Other","Others"].includes(el.getAttribute("aria-label")));
         if(!b)throw Error(k+" missing "+val);b.click()
       };
-      if(k==="P04")for(const label of ["Price","Bond strength","Clean finish"])pick(".mix-options",label);
+      if(k==="F28")click("#next");
+      else if(k==="P04")for(const label of ["Price","Bond strength","Clean finish"])pick(".mix-options",label);
       else if(k==="W01"){click(".money button");click("#next")}
       else if(k==="F04"){pick(".frequency");pick(".confirmation",a.F19);click("#next")}
       else if(k==="R01")click(".recall button:last-child");
