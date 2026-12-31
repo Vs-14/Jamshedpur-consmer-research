@@ -69,7 +69,7 @@ The app sends four derived fields in each consumer snapshot. Filter for complete
 
 - Analyse actual use, consideration in a story and interest after an explanation separately. F20 precedes the stories. The pack image may influence subsequent story choices. F23 and F26 are prompted interest measures.
 - Compare prices within W02 examples. Three jobs is a hypothetical quantity. The study makes no claim about tube yield. Validate that quantity and whether zero means unwillingness or uncertainty in interviews.
-- DOMS and B-7000 use text and generic glue illustrations where no pack image was supplied. T17 uses bands to avoid false precision. Hindi and language selection follow English sign-off.
+- Consumer and retailer brand tiles show full product photos, with text for missing photos. T17 uses bands to avoid false precision. Hindi and language selection follow English sign-off.
 - A confirmed voice note stays in Drive and Audio even after a changed answer removes its link. Restrict access and define a retention policy before fieldwork. An unfinished browser draft can be resumed by the next person on a shared phone. Start a new interview only after upload confirmation.
 - Repeated submissions are intentional. No browser identifier or fieldworker attribution is collected. Participant IDs distinguish interviews, not people. These data cannot establish respondent uniqueness.
 

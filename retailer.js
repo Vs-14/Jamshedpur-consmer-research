@@ -40,10 +40,6 @@ function shopScene(kind){
   </svg>`;
 }
 
-function shopProduct(label){
-  return ({Fevicol:"Fevicol MR",Camel:"Camel Paste",Loctite:"Loctite 495"})[label]||label;
-}
-
 function retailerTiles(screen,q,options,value,answers,back,choose){
   const fields={...q};
   fields.badge=({T01:"Your shop",T02:"Your shelf",T03:"Your shelf",T06:"Your shelf",
@@ -66,7 +62,7 @@ function retailerTiles(screen,q,options,value,answers,back,choose){
   fields.logoOnly=label=>logos && retailBrands.includes(label);
   fields.picture=label=>{
     if(fields.logoOnly(label)) return brandTile(label);
-    const product=shopProduct(label);
+    const product=brandProduct(label);
     if(packPhotos[product]) return tilePicture(product);
     const symbol=shopIcons[label];
     return symbol?`<span class="reaction" aria-hidden="true">${symbol}</span>`:tilePicture(label);
@@ -87,7 +83,7 @@ function shopReceipt(a){
 
 // A short, optional checkout interaction. No game state is added to the response.
 function bagPurchase(screen,label,finish){
-  const product=shopProduct(label);
+  const product=brandProduct(label);
   screen.innerHTML=`<div class="checkout">
     <div class="stephead"><small>At the counter</small><button class="previous" id="skip-game">Skip</button></div>
     <h2 id="bag-title" tabindex="-1">Drag the item into the bag</h2>

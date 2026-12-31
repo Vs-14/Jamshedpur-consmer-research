@@ -78,8 +78,8 @@ function alternativesFor(a) {
 function continuePreview(avatar) {
   const answers = s.answers;
   s.orders.stories = ["S1","S2"];
-  const products = [...Object.keys(packPhotos),"DOMS","B-7000"];
-  const brands = [...Object.keys(brandMarks),"DOMS","B-7000"];
+  const products = Object.keys(packPhotos);
+  const brands = retailBrands;
   const full = questionnaire(false,[]);
   const original = (id,fields={})=>({...full.find(q=>q.id===id),...fields});
   const drivers=["I like the brand","Works on the material","Strong hold","Easy to use","Price","Already available","Recommended to me","Other",unsure];

@@ -8,9 +8,9 @@
 .shop .retail-grid svg{width:50px;height:50px}
 .shop .retail-grid .pick:last-child:nth-child(odd){grid-column:1/-1;flex-direction:row;min-height:56px;background:white}
 .shop .retail-grid .pick:last-child:nth-child(odd) .reaction{font-size:28px}
+.shop :is(.shop-logos,.shop-packs) .pick:has(img){background:white}
+.shop .shop-logos .pick:last-child:nth-child(11){grid-column:span 2}
 .shop .shop-logos .pick{min-height:clamp(72px,11svh,96px)}
-.shop .shop-logos .pick:has(.brand-mark),.shop .shop-packs .pick:has(img){background:white}
-.shop .shop-logos .brand-mark{width:88%;height:clamp(40px,6svh,58px);overflow:hidden;border-radius:5px}
 .shop .shop-packs{grid-template-columns:repeat(3,minmax(0,1fr))}
 .shop .shop-packs .pick{font-size:clamp(13px,3.45vw,17px);min-height:clamp(82px,12svh,110px);gap:4px;padding:7px 3px;overflow-wrap:anywhere}
 .shop .shop-packs img,.shop .shop-packs svg{width:92%;height:clamp(50px,8svh,78px);object-fit:contain}
@@ -37,8 +37,6 @@
 }
 .shop-close+h1{outline:none;font-size:clamp(26px,6vw,35px)}
 .shop .shop-packs .pick:last-child:nth-child(10){grid-column:1/-1;flex-direction:row;background:white}
-.shop .shop-logos .brand-mark{width:min(84%,140px)}
-.shop .shop-logos .pick[aria-pressed=true] .brand-mark{width:74%}
 .shop .shop-logos .pick::after{width:17px;line-height:17px;font-size:12px;top:2px;right:2px}
 .shop .retail-grid:has(>.pick:nth-child(7)) .pick{min-height:clamp(78px,11svh,116px)}
 .shop .retail-grid .pick:last-child:nth-child(odd):not(:nth-child(11)){min-height:54px}

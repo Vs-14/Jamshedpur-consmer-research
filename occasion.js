@@ -41,30 +41,19 @@ occasionArt.Others = occasionArt.Other;
 
 const packPhotos = {
   Fevibond:"fevibond", "Camel Paste":"camel", Araldite:"araldite",
-  "Fevicol MR":"fevicol", Fevikwik:"fevikwik", "Loctite 495":"loctite", Dendrite:"dendrite"
+  "Fevicol MR":"fevicol", Fevikwik:"fevikwik", "Loctite 495":"loctite", Dendrite:"dendrite",
+  DOMS:null, "B-7000":null
 };
 
 const reactions = {"Still holding":"😄","Came apart later":"😕","Didn’t stick":"😞","Too soon to tell":"🤔"};
-// Display the actual wordmarks from the supplied packs. Each viewport uses
-// original image coordinates, centred on the printed brand.
-const brandMarks = {
-  Fevibond:["fevibond",225,225,113,144,68,18,-90],
-  Fevicol:["fevicol",241,321,120,157,61,35,0],
-  Fevikwik:["fevikwik",241,321,119,218,120,34,-90],
-  Dendrite:["dendrite",200,300,81,178,118,31,8],
-  Araldite:["araldite",241,275,114,101,171,33,0],
-  Camel:["camel",241,321,68,127,72,28,-20],
-  Loctite:["loctite",447,447,224,282,100,24,0]
-};
+function brandProduct(label){
+  return ({Fevicol:"Fevicol MR",Camel:"Camel Paste",Loctite:"Loctite 495"})[label]||label;
+}
+
 function brandTile(label) {
   if(label===NONE) return tilePicture("Nothing else");
-  if(!brandMarks[label]) return '<strong>'+esc(label)+'</strong>';
-  const [file,w,h,x,y,width,height,angle]=brandMarks[label];
-  return `<svg class="brand-mark" aria-hidden="true" viewBox="${-width/2} ${-height/2} ${width} ${height}">
-    <svg x="${-width/2}" y="${-height/2}" width="${width}" height="${height}" overflow="hidden">
-      <image href="packs/${file}.png" width="${w}" height="${h}" transform="translate(${width/2} ${height/2}) rotate(${angle}) translate(${-x} ${-y})"/>
-    </svg>
-  </svg>`;
+  const product=brandProduct(label);
+  return packPhotos[product] ? tilePicture(product) : '<strong>'+esc(label)+'</strong>';
 }
 
 Object.assign(reactions,{
@@ -104,7 +93,7 @@ Object.assign(reactions,{
   "Cost more":"💰","Less suitable":"🧩","Trusted the other brand":"⭐"
 });
 function tilePicture(label) {
-  if(["DOMS","B-7000"].includes(label)) label="Glue";
+  if(packPhotos[label]===null) return "";
   if(!reactions[label]&&!packPhotos[label]&&!occasionArt[label]) return '<span class="reaction" aria-hidden="true">💬</span>';
   if (reactions[label]) return `<span class="reaction" aria-hidden="true">${reactions[label]}</span>`;
   const photo = packPhotos[label];
