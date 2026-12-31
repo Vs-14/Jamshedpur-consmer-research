@@ -40,9 +40,9 @@ const occasionArt = {
 occasionArt.Others = occasionArt.Other;
 
 const packPhotos = {
-  Fevibond:"fevibond", "Camel Paste":"camel", Araldite:"araldite",
-  "Fevicol MR":"fevicol", Fevikwik:"fevikwik", "Loctite 495":"loctite", Dendrite:"dendrite",
-  DOMS:null, "B-7000":null
+  Fevibond:"fevibond.png", "Camel Paste":"camel.png", Araldite:"araldite.png",
+  "Fevicol MR":"fevicol.png", Fevikwik:"fevikwik.png", "Loctite 495":"loctite.png", Dendrite:"dendrite.png",
+  DOMS:"doms.jpeg", "B-7000":"b7000.jpeg"
 };
 
 const reactions = {"Still holding":"😄","Came apart later":"😕","Didn’t stick":"😞","Too soon to tell":"🤔"};
@@ -80,7 +80,7 @@ Object.assign(reactions,{
   "I like the brand":"❤️","Quick delivery app":"🛵","Online marketplace":"📦","Sometimes":"🔄","First purchase":"🛍️",
   "Just glue":"🧴","Picked it myself":"🛒","No one":"🙋","Online review":"📱","Teacher":"🧑‍🏫","Help with my task":"💬",
   "The colours":"🎨","The tube":"🧴","The label":"🏷️","Acrylic":"🪟","Shoe repair":"👟","Fabric crafts":"🧵",
-  "No problems so far":"🙂","None of these":"✋","Fold tabs":"📐","Cut slots":"✂️","Paper fasteners":"📎",
+  "No problems so far":"🙂","None of these":"✋","Fold tabs":"📐","Paper fasteners":"📎",
   "Your advice":"💬","Brand familiarity":"⭐","Described the job":"💬","All":"👥","Less than half":"◔","About half":"◑","More than half":"◕",
   "Someone showed me":"🫴","Bought for someone else":"🎁","Seeing the full pack":"📦","Asking who bought it":"💬",
   "Checking a past project":"🔍","No suitable task":"🤷","Prefer another method":"🛠️","Need more information":"💡"
@@ -93,11 +93,10 @@ Object.assign(reactions,{
   "Cost more":"💰","Less suitable":"🧩","Trusted the other brand":"⭐"
 });
 function tilePicture(label) {
-  if(packPhotos[label]===null) return "";
   if(!reactions[label]&&!packPhotos[label]&&!occasionArt[label]) return '<span class="reaction" aria-hidden="true">💬</span>';
   if (reactions[label]) return `<span class="reaction" aria-hidden="true">${reactions[label]}</span>`;
   const photo = packPhotos[label];
-  if (photo) return `<img src="packs/${photo}.png" alt="" draggable="false">`;
+  if (photo) return `<img src="packs/${photo}" alt="" draggable="false">`;
   return `<svg viewBox="0 0 100 100" aria-hidden="true" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none">${occasionArt[label]}</svg>`;
 }
 

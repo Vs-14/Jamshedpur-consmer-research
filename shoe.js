@@ -1,5 +1,6 @@
 // Record the method before offering any brands.
 function storyQuestions(products,avatar) {
+  const roofAlternatives = ["Tape","Fold tabs","Stapler"];
   const repair = "Try to fix it myself";
   const route = (id,text,options,show=()=>true,extra={}) =>
     Q(id,id.startsWith("S2")?"album":"shoe",text,options,{show,storyTile:true,avatar,...extra});
@@ -17,9 +18,9 @@ function storyQuestions(products,avatar) {
     route("S1m","How would you fix the sole?",["Glue","Sewing","Tape"],a=>a.S1===repair),
     glue("S1","the sole"),reason("S1","Quick drying"),
     route("S1alt","What else would you consider for the shoe?",["Sewing","Tape","Go to a cobbler","Other","Nothing else"],a=>!!a.S1p,{type:"multi"}),
-    route("S2m","You’re building a cardboard dollhouse. How would you attach the roof?",["Glue","Tape","Fold tabs","Stapler","Paper clips","Cut slots"]),
+    route("S2m","You’re building a cardboard dollhouse. How would you attach the roof?",["Glue",...roofAlternatives]),
     glue("S2","the roof"),reason("S2","Clean finish"),
-    route("S2alt","What else would you consider for the roof?",["Tape","Fold tabs","Stapler","Paper clips","Cut slots","Nothing else"],a=>!!a.S2p,{type:"multi"})
+    route("S2alt","What else would you consider for the roof?",[...roofAlternatives,"Nothing else"],a=>!!a.S2p,{type:"multi"})
   ];
 }
 Object.assign(occasionArt,{
