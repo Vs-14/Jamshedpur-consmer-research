@@ -76,8 +76,7 @@ with sync_playwright() as w:
     assert sent[-1]["status"]=="complete" and sent[-1]["answers"]["W01"]=="₹20"
     assert all(r["participantId"]==before[0] and "deviceId" not in r and "fieldworker" not in r for r in sent)
     assert p.is_enabled("#new")
-    p.click("#edit-mix")
-    p.click("#back")
+    assert not p.locator("#edit-mix").count()
     assert p.locator(".reveal").count() and sent[-1]["status"]=="complete"
     p.reload()
     assert not p.locator("#start").count()

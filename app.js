@@ -376,7 +376,7 @@ function render() {
       if(!isOther(s.answers[key])) delete s.otherDrafts[key];
     }
     const next = screens(visible()), j = next.findIndex(x => x.id === q.id) + 1;
-    if (j < next.length) s.current = next[j].id; else {s.done=true;delete s.editing;}
+    if (j < next.length) s.current = next[j].id; else s.done=true;
     sync(); // save first, so an answer is kept even if they leave during a game
     if(retail && q.id==="T15" && !["Other",unsure].includes(s.answers.T15) && !shownGames.has("bag")){
       shownGames.add("bag");
@@ -408,22 +408,11 @@ function render() {
   }
   if(retail) {
     retailerTiles($("screen"),q,optionsFor(q),value,s.answers,previousTile,choice=>advance({[q.id]:choice},[]));
-    const correction=q.id==="T12"&&s.answers.T04==="None"?["T04","No Fevibond requests reported. Change request count"]:
-      q.id==="T15"&&s.answers.T14==="Bought glue"&&s.answers.T02==="Never stocked"?["T02","Never stocked Fevibond. Change stock answer"]:
-      q.id==="T11"&&s.answers.T17==="None"?["T17","No brand requests reported. Change estimate"]:null;
-    if(correction){
-      const button=document.createElement("button");
-      button.className="previous";
-      button.textContent=correction[1];
-      button.onclick=()=>{cancelRecording();s.current=correction[0];render();};
-      $("screen").append(button);
-    }
     return;
   }
   if (rebuilding) {
     const choose=choice=>advance({[q.id]:choice},[]);
     const screen=$("screen");
-    const correctPack=()=>{ keepTime(); s.current="L03"; render(); };
     if(q.id==="F28"){
       prepare(screen,`<h2 id="prompt" tabindex="-1">${q.text}</h2>${q.sceneArt}
         <label for="impression">Optional · A few words in your own language</label>
@@ -437,7 +426,7 @@ function render() {
     }
     if(q.id==="R01") return recallTiles(screen,q,previousTile,choose);
     if(q.id==="W01") return priceTiles(screen,q,value,choose);
-    if(q.id==="P04") return blendTiles(screen,optionsFor(q),s.editing ? ()=>{delete s.editing;delete s.draft;s.done=true;save();render();} : previousTile,choose);
+    if(q.id==="P04") return blendTiles(screen,optionsFor(q),previousTile,choose);
     if(q.id==="F04"){
       const confirmation=questions.find(item=>item.id==="F19");
       const pack=s.answers.L03;
@@ -447,7 +436,7 @@ function render() {
       const follow={...confirmation,options,text:pack==="Fevibond"?"Did you use Fevibond on its own for that project?":
         unknown?confirmation.text:"Did you also use Fevibond on the project with "+pack+"?"};
       return usageTiles(screen,[q,follow],s.answers,previousTile,
-        drafts=>advance(drafts,[confirmation]),correctPack);
+        drafts=>advance(drafts,[confirmation]));
     }
     const fields={...q};
     if(["L11","L07"].includes(q.id)&&identified(s.answers)) fields.context=()=>s.answers.L03;
@@ -586,10 +575,7 @@ function restartInterview(){
 }
 function thanks() {
   if(rebuilding) {
-    delete s.editing;
-    blendResult($("screen"),s.answers.P04,()=>{
-      s.editing=true; s.done=false; s.current="P04"; render();
-    },restartInterview);
+    blendResult($("screen"),s.answers.P04,restartInterview);
     $("new").disabled=!rehearsal;
     $("status").insertAdjacentHTML("afterend",'<button class="btn btn-secondary" id="retry" hidden>Retry sending</button>');
     return reportStatus();

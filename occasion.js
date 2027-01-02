@@ -211,7 +211,7 @@ function occasionTiles(screen,q,options,value,back,choose) {
 }
 
 // Commit both answers together so revisiting the project updates its follow-ups.
-function usageTiles(screen, groups, answers, back, submit,correctPack) {
+function usageTiles(screen, groups, answers, back, submit) {
   const drafts = {};
   const counts = ["1","2–3","4+"];
   screen.oninput = screen.onchange = null;
@@ -224,7 +224,6 @@ function usageTiles(screen, groups, answers, back, submit,correctPack) {
           ${!index && counts[i] ? `<span class="count-icon" aria-hidden="true">${counts[i]}</span>` : tilePicture(label)}
           <span>${esc(label)}</span></button>`).join("")}
       </div>`).join("")}
-    <button class="previous" id="change-pack">Change my earlier glue choice</button>
     <div class="actions"><button id="next" class="btn btn-primary" disabled>Continue <span>→</span></button></div>
   </div>`;
   const next = $("next");
@@ -239,7 +238,6 @@ function usageTiles(screen, groups, answers, back, submit,correctPack) {
     buttons.forEach((button,i)=>button.onclick=()=>{select(q.options[i]);saveDraft(drafts); });
     select((s.draft?.value ?? answers)[q.id]);
   });
-  $("change-pack").onclick = correctPack;
   $("back").onclick = back;
   next.onclick = ()=>submit(drafts);
   $("prompt").focus({preventScroll:true});

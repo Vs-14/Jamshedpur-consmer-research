@@ -141,6 +141,7 @@ with sync_playwright() as w:
             if width==390:
                 pick('F15')
                 wait('F04')
+                assert not page.locator('#change-pack').count()
                 assert page.locator('.confirmation .pick').count()==2
                 page.locator('.frequency .pick').first.tap()
                 assert page.is_disabled('#next')
@@ -191,10 +192,7 @@ with sync_playwright() as w:
         for i in [0,1,0,2,3]: picks.nth(i).tap()
         page.wait_for_selector('.reveal')
         assert page.locator('.layer rect').evaluate_all("els=>els.map(el=>el.getAttribute('fill'))")==colors[1:4]
-        page.tap('#edit-mix')
-        picks.nth(2).tap()
-        picks.nth(5).tap()
-        page.wait_for_selector('.reveal')
+        assert not page.locator('#edit-mix').count()
         assert page.evaluate('s.done && s.answers.P04.length===3')
         page.tap("#new")
         assert page.is_visible("#start")

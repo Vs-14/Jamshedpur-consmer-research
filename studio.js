@@ -149,7 +149,7 @@ function blendTiles(screen,options,back,choose){
   });
   update(true);
 }
-function blendResult(screen,picks,edit,restart){
+function blendResult(screen,picks,restart){
   const features=picks.map(label=>formula[label][1]);
   const text=(items)=>items[0]+", "+items[1]+" and "+items[2];
   const long=picks.includes("Long-lasting result"),strong=picks.includes("Bond strength");
@@ -165,11 +165,10 @@ function blendResult(screen,picks,edit,restart){
     <h2 tabindex="-1" id="prompt">${title}</h2>${bottle(picks)}
     <p>Your ideal glue ${text(features)}.</p>
     <p>${insight}</p>
-    <button class="previous" id="edit-mix">Change my choices</button></div>
+    </div>
     <h3>Thanks for sharing!</h3>
     <p class="note" id="status" role="status"></p>
     <div class="actions"><button class="btn btn-primary" id="new">New response <span>→</span></button></div>`);
   fillMix(screen,picks);
-  $("edit-mix").onclick=edit;
   $("new").onclick=restart;
 }
