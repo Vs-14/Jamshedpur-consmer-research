@@ -91,10 +91,9 @@ img{width:100%;height:200px}
 .languages{text-align:center;padding-block:12px}
 .languages h1{margin:0;font-size:clamp(30px,7vw,46px)}
 .languages h2{font-size:clamp(20px,5vw,27px);margin:5px auto 24px}
-.languages .choices{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:28px}
+.languages .choices{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .languages .pick{font-size:22px;gap:8px}
 .languages b{display:grid;place-items:center;background:#fffaf0;border:2px solid;border-radius:50%;width:66px;height:66px;font-size:36px}
-.languages .note{margin:14px auto 0;max-width:48ch}
 :lang(hi):is(h1,h2,h3,p,button,small,span,label,textarea,input,dt,dd,.pick,.note,.btn,.previous){
   font-family:"Noto Sans Devanagari","Kohinoor Devanagari",Mangal,system-ui,"DejaVu Sans",sans-serif;
   letter-spacing:normal!important;line-height:1.38!important

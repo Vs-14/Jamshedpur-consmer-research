@@ -476,7 +476,7 @@ function setLanguage(language){
   languageUpdates.disconnect();
   const hi=language==="hi";
   document.documentElement.lang=hi?"hi":"en";
-  document.title=hi?"गोंद के इस्तेमाल का सर्वे":"Adhesive use survey";
+  document.title=hi?"उपभोक्ता शोध":"Consumer Research";
   document.querySelector(".footer span").textContent=hi?hindi["For research only"]:"For research only";
   if(hi) languageUpdates.observe(document.getElementById("screen"),{
     subtree:true,childList:true,characterData:true,attributeFilter:translatedAttributes

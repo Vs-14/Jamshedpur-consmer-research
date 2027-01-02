@@ -302,8 +302,6 @@ function render() {
         <button id="start-hi" lang="hi" class="pick"><b aria-hidden="true">अ</b>हिन्दी</button>
         <button id="start" class="pick"><b aria-hidden="true">A</b>English</button>
       </div>
-      <p class="note" lang="hi">भाग लेना आपकी मर्ज़ी है। आप कभी भी रुक सकते हैं। ${rehearsal?"अभ्यास के जवाब इसी ब्राउज़र में रहेंगे।":"अधूरे जवाब भी सेव होते हैं।"} निजी जानकारी न दें।</p>
-      <p class="note">Participation is voluntary. Stop anytime. ${rehearsal?"Practice answers stay in this browser.":"We save answers as you go, including incomplete responses."} Please leave out personal details.</p>
     </div>`;
     const start = language => {
       if(staleTab()) return;
