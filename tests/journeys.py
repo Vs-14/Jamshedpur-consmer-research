@@ -3,20 +3,20 @@ import os, html, sys
 from playwright.sync_api import sync_playwright
 
 base=os.getenv("SURVEY_URL","http://localhost:8080/")
-new={"U01":"No","F01":"None of these","S1":"Go to a cobbler","S2m":"Tape"}
-active={"U01":"Yes","F01":"Fevibond","L01":"Repair","L03":"Fevibond","L12":"Bought in a shop","L14":"No one","L11":"Strong hold","L02":"Rubber","S1":"Try to fix it myself","S1m":"Glue","S1p":"DOMS","S2m":"Glue","S2p":"B-7000"}
+new={"F27":"No","U01":"No","F01":"None of these","S1":"Go to a cobbler","S2m":"Tape"}
+active={"F27":"Yes","U01":"Yes","F01":"Fevibond","L01":"Repair","L03":"Fevibond","L12":"Bought in a shop","L14":"No one","L11":"Strong hold","L02":"Rubber","S1":"Try to fix it myself","S1m":"Glue","S1p":"DOMS","S2m":"Glue","S2p":"B-7000"}
 shop={"T02":"In stock","T04":"1–5","T06":"Once","T07":"Repair","T05":"Repair","T17":"40–60%","T11":"A specific brand","T12":"Fevibond","T13":"Fevibond","T14":"Bought glue","T15":"Fevibond"}
 runs=[
- ("Unfamiliar, no glue use, interested",dict(new,F20="No",F23="Shoe repair",F26="Leather or rexine",F24="Hardware shop"),"F20 F23 F26 F24","F02 F03 F09 F18 F06 F07 F05 L01 F13"),
- ("Uncertain pack, no relevant task",dict(new,F20="Not sure",W00="No",F23="None of these"),"F22 F23","F02 F06 F24 F26 F25 W01"),
- ("Pack recognised, lapsed category user",dict(new,F20="Yes",F02="More than 12 months ago",F07="No",F10="Repair"),"F21 F10 F03 F12 F05","F09 F14 F04 F15"),
- ("Aware, bought for someone else",dict(new,F01="Fevibond",F02="Never",F07="Yes",F06="Bought for someone else"),"F09 F15 F06 F23 F26","F20 F05 F18 F24"),
+ ("Unfamiliar, no glue use, interested",dict(new,F27="No",F23="Shoe repair",F26="Leather or rexine",F24="Hardware shop"),"F27 F23 F26 F24","F02 F03 F09 F18 F06 F07 F05 L01 F13"),
+ ("Uncertain name, no relevant task",dict(new,F27="Not sure",W00="No",F23="None of these"),"F28 F23","F02 F06 F24 F26 F25 W01"),
+ ("Pack recognised, lapsed category user",dict(new,F01="Fevibond",F02="More than 12 months ago",F07="No",F10="Repair"),"F21 F10 F03 F12 F05","F09 F14 F04 F15"),
+ ("Aware, bought for someone else",dict(new,F01="Fevibond",F27="Yes",F02="Never",F07="Yes",F06="Bought for someone else"),"F09 F15 F06 F23 F26","F20 F05 F18 F24"),
  ("Current user, shop purchase",active,"L07 L13 L14 F15 F04 F05","F02 F07 F10 F03 F12 F06 F14"),
- ("Recognised by use, online purchase",dict(active,F01="None of these",L12="Quick delivery app"),"F21 F04 F05","F02 F09 L13 F07 F15"),
- ("Unfamiliar, guessed the product",dict(active,F01="None of these",F20="No",F21="I guessed",F23="None of these"),"F21 F22 F23","F04 F05 F07 F15 F18 F30 F31"),
+ ("Recognised by use, online purchase",dict(active,F01="None of these",F27="No",L12="Quick delivery app"),"F21 F04 F05","F02 F09 L13 F07 F15"),
+ ("Unfamiliar, guessed the product",dict(active,F01="None of these",F27="No",F21="I guessed",F23="None of these"),"F21 F22 F23","F04 F05 F07 F15 F18 F30 F31"),
  ("Different project, recent use",dict(active,L03="DOMS",F02="In the past 12 months",F19="No",F10="Art & craft",L12="Someone else got it"),"F02 F04 F10 F03 F12","L07 L11 L13 L14 F14"),
  ("Uncertain use, another glue",dict(active,L03="B-7000",F02="Not sure",F07="Not sure",F23="None of these"),"F22 F25","F10 F12 F06 F05 F15"),
- ("New to Fevibond, uses another brand",dict(active,F01="None of these",L03="DOMS",F20="No",F23="Model or project",F26="Acrylic"),"F23 F24 F26","F09 F02 F07 F05 F06 F18"),
+ ("New to Fevibond, uses another brand",dict(active,F01="None of these",L03="DOMS",F27="No",F23="Model or project",F26="Acrylic"),"F23 F24 F26","F09 F02 F07 F05 F06 F18"),
  ("Lapsed user, switched products",dict(active,L03="DOMS",F02="More than 12 months ago",L12="Online marketplace",F14="Switched products"),"F14 F10 F05 L07","L13 F04 F06 F23"),
  ("Retailer, named request and purchase",shop,"T05 T09 T16 T11 T12 T13 T08 T15 T18","T03"),
  ("Retailer, never stocked, no customer",dict(shop,T02="Never stocked",T04="None",T07="No glue customers in 30 days"),"T03 T10","T05 T06 T09 T17 T11 T12 T13 T14 T18"),

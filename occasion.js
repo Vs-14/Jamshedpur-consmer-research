@@ -111,7 +111,7 @@ function occasionTiles(screen,q,options,value,back,choose) {
     ${q.badge ? `<small class="shop-label">${esc(q.badge)}</small>` : ""}
     <h2 id="prompt" tabindex="-1">${esc(q.text)}</h2>
     ${q.context ? `<p class="context">${esc(q.context())}</p>` : ""}
-    ${q.id==="F02"||q.max?`<p>${esc(q.hint)}</p>`:q.ranked?'<p>Tap in order of importance, starting with your top reason.</p>':many?'<p>Tap all that apply.</p>':""}
+    ${q.id==="F02"||q.max||(q.id==="F01"&&q.hint)?`<p>${esc(q.hint)}</p>`:q.ranked?'<p>Tap in order of importance, starting with your top reason.</p>':many?'<p>Tap all that apply.</p>':""}
     ${q.max?'<div id="coins" role="status"></div>':""}
     ${q.sceneArt || ""}
     ${q.id==="S1"?walkingScene(q.avatar):q.id==="S2m"?albumScene(q.avatar):""}

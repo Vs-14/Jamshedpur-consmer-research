@@ -93,7 +93,7 @@ with sync_playwright() as w:
         page.locator(".glue .pick").nth(int(width==320)).tap()
         pick('F01','None of these' if width==320 else 'Fevibond',True)
         if width==320:
-            pick('F20','No')
+            pick('F27','No')
             wait('F28')
             page.fill('#impression','A red tube')
             page.tap('#next')
@@ -108,6 +108,7 @@ with sync_playwright() as w:
             pick('F23','None of these',True)
             assert page.evaluate('!shownGames.size')
         else:
+            if width==768: pick("F27","Yes")
             pick('L01','Art & craft' if width==390 else 'Repair')
             if width==390: pick('L09','Only my own idea',True)
             pick('L02',multi=True)

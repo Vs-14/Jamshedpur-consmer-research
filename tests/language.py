@@ -28,7 +28,7 @@ with sync_playwright() as w:
             page.wait_for_selector(".shelf-pack")
             assert page.evaluate('s.answers.T01==="Other" && s.answers.T01_other==="खिलौने की दुकान"')
         else:
-            assert page.evaluate('recallConflict({F01:[NONE],R01:"फेविबॉन्ड"})')
+            assert page.evaluate('recalledName({F01:[NONE],R01:"फेविबॉन्ड"})')
             page.locator(".gender button").first.click()
             page.locator(".age button").nth(2).click()
             page.wait_for_selector(".place")

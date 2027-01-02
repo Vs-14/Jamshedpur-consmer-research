@@ -15,8 +15,10 @@ const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { cons
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
 
 const newId = () => "EF-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
-const fresh = () => ({ id: newId(), startedAt: new Date().toISOString(), answers: {}, orders: {stories:shuffle(SCENES.map(row=>row[0]))}, ms: {}, current: "welcome", seq: 0, done: false });
+const fresh = () => ({ packSurvey:true, id: newId(), startedAt: new Date().toISOString(), answers: {}, orders: {stories:shuffle(SCENES.map(row=>row[0]))}, ms: {}, current: "welcome", seq: 0, done: false });
 let s = store.get(KEY) || fresh();
+// Keep the original question and its meaning when resuming an earlier interview.
+if(rebuilding && s.packSurvey===undefined) s.packSurvey=!(s.answers.F01 || s.draft?.question==="F01");
 // Reconfirm old multiselect drafts without turning a former opt-out into a gender answer.
 if(rebuilding && !s.done && s.opening){
   if(s.answers.D02==="Prefer not to say"){
@@ -54,9 +56,11 @@ function opening(step) {
   s.current = step;
   startOpening($("screen"), () => { s.current="welcome"; save(); render(); }, continuePreview);
 }
-// Keep unaided recall separate. The aided answer controls name-based follow-ups.
-const recallConflict=a=>!!a.F01&&!aware(a)&&/^(?:fevi[ -]?bond|फ़?े[वब][िी][ -]?ब[ोॉ](?:ं|न्)ड)$/i.test((a.R01||"").trim());
-const familiar=a=>!!aware(a)||a.F27==="Yes";
+// Recognising packaging alone does not establish prior name awareness.
+const recalledName=a=>/^(?:fevi[ -]?bond|फ़?े[वब][िी][ -]?ब[ोॉ](?:ं|न्)ड)$/i.test((a.R01||"").trim());
+const askName=a=>!!a.F01 && (s.packSurvey ? !recalledName(a) : !aware(a)&&recalledName(a));
+const familiar=a=>(s.packSurvey ? recalledName(a) : !!aware(a)) || a.F27==="Yes";
+const packStatus=a=>s.packSurvey ? (a.F01 ? (aware(a)?"Yes":"No") : undefined) : a.F20;
 const needsPriceCheck=a=>!boughtLast(a)&&a.F07!=="Yes";
 const uncertainProduct=a=>a.L03==="Fevibond"&&["I guessed",unsure].includes(a.F21);
 const repeatUse=a=>a.F02===recent&&(["2–3 times","4 or more times"].includes(a.F04)||a.F30==="No");
@@ -103,15 +107,15 @@ function continuePreview(avatar) {
   ];
   const pack = '<div class="shelf-pack"><img src="packs/fevibond.png" alt="Fevibond tube"></div>';
   const experience = [
-    original("F02",{show:a=>a.L03!=="Fevibond" && (familiar(a)||a.F20==="Yes"),
+    original("F02",{show:a=>a.L03!=="Fevibond" && (familiar(a)||packStatus(a)==="Yes"),
       sceneArt:pack,options:uses(answers)?[recent,past,never,unsure]:[past,never,unsure],
       hint:uses(answers)?"Think about actual use, even if you knew only the pack.":"Think back to before the past 12 months."}),
     original("F09",{show:familiar}),
     Q("F21","fevibond","What helped you recognise the glue?",["The tube","The colours","The label","Someone showed me","Other",unsure],
-      {show:a=>!familiar(a)&&(a.F20==="Yes"||a.L03==="Fevibond")}),
+      {show:a=>!familiar(a)&&(packStatus(a)==="Yes"||a.L03==="Fevibond")}),
 
     original("F18",{text:"How confident are you that you know which materials Fevibond can join?",show:tried}),
-    original("F07",{show:a=>!uncertainProduct(a)&&(familiar(a)||a.F20==="Yes"||tried(a))&&!(a.L03==="Fevibond"&&boughtLast(a))}),
+    original("F07",{show:a=>!uncertainProduct(a)&&(familiar(a)||packStatus(a)==="Yes"||tried(a))&&!(a.L03==="Fevibond"&&boughtLast(a))}),
     original("F15",{show:a=>a.F07==="Yes"||(!uncertainProduct(a)&&a.L03==="Fevibond"&&a.L12==="Bought in a shop"),
       options:[...outlets.slice(0,5),"Quick delivery app","Online marketplace","Other",unsure],
       optionsFn:a=>a.L03==="Fevibond"&&a.L12==="Bought in a shop"?[...outlets.slice(0,5),"Other",unsure]:[...outlets.slice(0,5),"Quick delivery app","Online marketplace","Other",unsure]}),
@@ -130,15 +134,15 @@ function continuePreview(avatar) {
     original("F12",{options:drivers,random:7,show:a=>!!a.F10&&a.F10!==unsure}),
     original("F05"),
     original("F14",{show:a=>uses(a)&&a.F02===past}),
-    original("F06",{text:"What has kept you from trying Fevibond yourself?",show:a=>a.F02===never&&(familiar(a)||a.F20==="Yes")&&!a.L15,
+    original("F06",{text:"What has kept you from trying Fevibond yourself?",show:a=>a.F02===never&&(familiar(a)||packStatus(a)==="Yes")&&!a.L15,
       options:["No need for it","Prefer another glue","Unsure how to use it","Couldn’t find it","Price","Bought for someone else","Other",unsure],
       optionsFn:a=>["No need for it","Prefer another glue","Unsure how to use it",...(a.F07==="Yes"?["Bought for someone else"]:["Couldn’t find it","Price"]),"Other",unsure]}),
     Q("F22","fevibond","What would help you tell if you’ve used this glue?",["Seeing the full pack","Asking someone familiar with it","Checking a past project","Other",unsure],
-      {show:a=>a.F02===unsure||(!tried(a)&&a.F20===unsure)}),
+      {show:a=>a.F02===unsure||(!tried(a)&&packStatus(a)===unsure)}),
     M("F23","fevibond","Which jobs would you consider using Fevibond for?",
       ["Shoe repair","Model or project","Decorating","Fabric crafts","Other",NONE],
       {show:a=>!tried(a),exclusive:NONE,sceneArt:pack,grid:"trial",
-       context:()=>familiar(s.answers)||s.answers.F20==="Yes"?"Think of the Fevibond tube shown here.":"Fevibond is a multipurpose contact adhesive. You apply it to both surfaces before pressing them together."}),
+       context:()=>familiar(s.answers)||packStatus(s.answers)==="Yes"?"Think of the Fevibond tube shown here.":"Fevibond is a multipurpose contact adhesive. You apply it to both surfaces before pressing them together."}),
     M("F26","fevibond","Which materials would you want to see it tested on?",materials,
       {show:a=>!tried(a)&&a.F23?.length>0&&!a.F23.includes(NONE),exclusive:unsure,grid:"samples"}),
     Q("F24","fevibond","Where would you look for Fevibond first?",[...outlets.slice(0,5),"Quick delivery app","Online marketplace","Other",unsure],
@@ -148,13 +152,13 @@ function continuePreview(avatar) {
   ];
   questions=[
     Q("R01","recall","Which glue brand comes to mind first?",["I remember a name","None comes to mind"]),
-    M("F01","aided","Which brands had you heard of before this survey?",[...brands,NONE],{random:brands.length}),
-    Q("F27","aided","Just to check, had you heard of Fevibond before today?",["Yes","No",unsure],
-      {show:recallConflict}),
+    M("F01","aided",s.packSurvey?"Which of these products do you recognise?":"Which brands had you heard of before this survey?",[...brands,NONE],{random:brands.length,hint:s.packSurvey?"Tap all you had seen before this survey.":null}),
+    Q("F27","aided","Before this survey, had you heard the name Fevibond?",["Yes","No",unsure],
+      {show:askName}),
     Q("F20","aided","Before today, did you recognise this Fevibond pack?",["Yes","No",unsure],
-      {sceneArt:pack,show:a=>!familiar(a)}),
+      {sceneArt:pack,show:a=>!s.packSurvey&&!familiar(a)}),
     Q("F28","aided","What comes to mind when you see this pack?",null,
-      {sceneArt:pack,show:a=>!familiar(a)&&["No",unsure].includes(a.F20)}),
+      {sceneArt:pack,show:a=>!familiar(a)&&(!askName(a)||!!a.F27)&&["No",unsure].includes(packStatus(a))}),
     ...(uses(answers)?personal:[Q("U06","habits","Why haven’t you used glue in the past year?",
       ["No need for it","Someone else did it","Used another method","Went to a professional","Replaced the item","Other"])]),
     ...storyQuestions(products,avatar),
@@ -176,20 +180,21 @@ const visible = () => questions.filter(q => !q.show || q.show(s.answers));
 // Preserve the original evidence alongside the four analysis columns.
 function segments(a){
   const name=familiar(a);
-  const awarenessSegment=!a.F01 || (recallConflict(a)&&!a.F27) ? "Pending" :
+  const awarenessSegment=!a.F01 || (askName(a)&&!a.F27) ? "Pending" :
     name?"Heard of brand":a.F27===unsure?"Name unsure":
-    a.F20==="Yes"?"Pack only":a.F20===unsure?"Pack unsure":a.F20==="No"?"Unfamiliar":"Pending";
+    packStatus(a)==="Yes"?"Pack only":packStatus(a)===unsure?"Pack unsure":packStatus(a)==="No"?"Unfamiliar":"Pending";
+  const noRecognition=awarenessSegment!=="Pending"&&!name&&["No",unsure].includes(packStatus(a));
   const usageSegment=a.F02===recent ?
     (a.F30==="Yes"?"First use":repeatUse(a)?"Repeat use":"Recent, frequency unclear") :
     a.F02===past?"Lapsed":a.F02===never?"Never used":a.F02===unsure?"Unsure":
-    ["No",unsure].includes(a.F20)?"Use not asked":"Pending";
+    noRecognition?"Use not asked":"Pending";
   const purchaseSegment=uncertainProduct(a)?"Unsure":a.F07==="Yes"||(a.L03==="Fevibond"&&boughtLast(a))?"Bought":
     a.F07==="No"?"Never bought":a.F07===unsure?"Unsure":
-    !name&&!tried(a)&&["No",unsure].includes(a.F20)?"Purchase not asked":"Pending";
+    noRecognition&&!tried(a)?"Purchase not asked":"Pending";
   const consumerSegment=awarenessSegment==="Pending"?"Pending":
     name?(tried(a)?"Heard and used":a.F02===never?"Heard, never used":a.F02===unsure?"Heard, use unsure":"Pending"):
     a.F27===unsure?"Name unsure":uncertainProduct(a)?"Use unsure":tried(a)?"Used without name recognition":
-    a.F20==="Yes"?"Pack only":a.F20===unsure?"Recognition unsure":"Never heard";
+    packStatus(a)==="Yes"?"Pack only":packStatus(a)===unsure?"Recognition unsure":"Never heard";
   return {awarenessSegment,usageSegment,purchaseSegment,consumerSegment};
 }
 
@@ -214,7 +219,7 @@ function sync() {
   if (rehearsal) return save();
   s.seq = Math.max(s.seq + 1, Date.now());
   pending[s.id] = {
-    participantId:s.id, studyVersion:CONFIG.STUDY_VERSION,
+    participantId:s.id, studyVersion:rebuilding&&s.packSurvey?"v8.3-testing":CONFIG.STUDY_VERSION,
     role, seq:s.seq, status:s.done ? "complete" : "partial", lastQuestion:s.done ? "END" : s.current,
     startedAt:s.startedAt, updatedAt:new Date().toISOString(), answers:{...s.answers,...(rebuilding?segments(s.answers):{})}
   };
@@ -457,7 +462,7 @@ function render() {
       fields.options=[...q.options.slice(0,-2),"I guessed", "Other",unsure];
     }
     if(q.id==="F02"&&!familiar(s.answers)) fields.text="When did you last use the glue in this pack yourself?";
-    if(q.id==="F22"&&s.answers.F20===unsure&&!uncertainProduct(s.answers)){
+    if(q.id==="F22"&&packStatus(s.answers)===unsure&&!uncertainProduct(s.answers)){
       fields.text="What would help you recognise this glue?";
       fields.options=["Seeing the full pack","Seeing it in a shop","Hearing the name","Other",unsure];
     }

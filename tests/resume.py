@@ -49,6 +49,7 @@ with sync_playwright() as w:
     assert p.evaluate("[s.id,s.orders,s.answers,s.startedAt,s.draft]")==before
     assert p.locator(".brands [aria-pressed=true]").count()==1
     p.click("#next")
+    p.get_by_role("button",name="Yes",exact=True).click()
     p.wait_for_function("s.current==='U06'")
     print("Opening, text, selection order, close and reopen passed")
     # Move to the pricing screen and exercise the actual controls.

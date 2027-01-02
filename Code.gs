@@ -2,7 +2,7 @@
 const META = ["participantId","seq","role","status","lastQuestion","startedAt","updatedAt","studyVersion"];
 const CONSUMER = [
   ["D02","Gender"],["D01","Age group"],["D03","Primary activity"],["U01","Used glue in last 12 months"],
-  ["R01","First brand recalled"],["F01","Brands heard of"],
+  ["R01","First brand recalled"],["F01","Products recognised by photo (v8.3+), brands heard of in older versions"],
   ["L01","Last glue job"],["L09","Art/craft inspiration"],["L02","Materials joined"],["L03","Glue used"],["L07","Usual purchase"],
   ["L11","Why chosen"],["L12","How obtained"],["L13","First request in shop"],["L14","Who recommended it"],["L08","Other options considered"],["L05","Result of job"],
   ["U06","Why no glue use"],
@@ -11,9 +11,9 @@ const CONSUMER = [
   ["F02","Last used Fevibond"],["F09","First came across Fevibond"],["F03","Materials on separate Fevibond job"],["F18","Confidence"],
   ["F07","Ever bought"],["F15","Where bought"],["F04","Times used in past year"],["F19","Used on that project"],
   ["F10","Last Fevibond use"],["F12","Why used"],["F05","Satisfaction"],["F14","Why stopped"],["F06","Why never tried"],
-  ["F20","Recognised pack before today"],["F21","Recognition cue"],["F22","Help resolving uncertainty"],
+  ["F20","Separate pack recognition question (before v8.3)"],["F21","Recognition cue"],["F22","Help resolving uncertainty"],
   ["F23","Potential uses after prompt"],["F24","Where would look"],["F25","Reason for poor fit"],["F26","Materials for demonstration"],
-  ["F27","Prior name awareness clarification"],["F28","First pack impression"],
+  ["F27","Prior awareness of the Fevibond name"],["F28","First pack impression"],
   ["F30","First ever use"],["F31","Reason for returning"],["L15","Comparison on last job"],["W00","Would personally buy"],
   ["awarenessSegment","Prior recognition"],["usageSegment","Personal usage"],["purchaseSegment","Purchase history"],["consumerSegment","Awareness and use"],
   ["X04","Trial prompts in selected order"],["F13","Problem most worth avoiding"],["W01","Max price for three jobs"],["W02","Example priced"],["P04","Ideal glue: top 3"]
