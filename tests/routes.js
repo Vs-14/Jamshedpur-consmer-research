@@ -37,7 +37,7 @@ function consumer(a) {
  check('F25',!used&&a.F23.includes('None of these')&&a.F02!=='Never'&&a.U01==='Yes');
  check('F10',a.F02===past||a.F19==='No');check('F03',a.F10==='Repair');check('F12',a.F10==='Repair');
  check('U06',a.U01==='No'); check('L09',a.L01==='Art & craft');check('F13',a.U01==='Yes');
- check('L07',a.L03!=='Can’t remember'&&['Bought in a shop','Quick delivery app','Online marketplace'].includes(a.L12));
+ check('L07',a.L03!=='Other'&&['Bought in a shop','Quick delivery app','Online marketplace'].includes(a.L12));
  check('L13',a.L12==='Bought in a shop');check('L11',a.U01==='Yes'&&a.L12!=='Someone else got it');
  if(a.U01==='No') assert(!list.find(q=>q.id==='F02')?.options.includes(recent));
  if(!identified) assert(!ids.some(k=>['F02','F03','F04','F05','F06','F07','F09','F10','F12','F14','F15','F18'].includes(k)));
@@ -45,7 +45,7 @@ function consumer(a) {
 }
 for(const U01 of ['Yes','No'])
 for(const F01 of [['Fevibond'],['None of these']])
-for(const L03 of U01==='Yes'?['Fevibond','DOMS','Can’t remember']:[undefined])
+for(const L03 of U01==='Yes'?['Fevibond','DOMS','Other']:[undefined])
 for(const F27 of ['Yes','No',unsure])
 for(const F02 of L03==='Fevibond'?[recent]:F27!=='Yes'&&!F01.includes('Fevibond')?[undefined]:[past,'Never',unsure,...(U01==='Yes'?[recent]:[])])
 for(const L12 of U01==='Yes'?['Already had it','Someone else got it','Bought in a shop','Online marketplace','Quick delivery app']:[undefined])

@@ -105,7 +105,7 @@ function occasionTiles(screen,q,options,value,back,choose) {
   let picked = many ? [...(value||[])] : value ? [value] : [];
   let pending = false;
   screen.oninput = screen.onchange = null;
-  const grid = q.grid || ({S1m:"methods",S2m:"methods",S1r:"story-reasons",S2r:"story-reasons",L01:"research",L09:"research",L11:"research",L12:"research",L13:"research",U06:"research",F13:"frustrations",F06:"barriers",F10:"last-use",F12:"use-reasons",F05:"satisfaction",F14:"lapse",F09:"sources",F03:"samples expected",F18:"confidence",F07:"purchase",F15:"outlets",F01:"brands",S04:"recap",F02:"recency",X04:"trial",P04:"priorities",P05:"finalists",S1:"shoe-actions",S1p:"packs",S2p:"packs",S1alt:"methods",S2alt:"methods",L02:"samples",L03:"packs",L08:"alternatives",L05:"outcomes"})[q.id] || (q.storyTile ? "shoe-follow" : "people");
+  const grid = q.grid || ({S1m:"methods",S2m:"methods",S1r:"story-reasons",S2r:"story-reasons",L01:"research",L09:"research",L11:"research",L12:"research",L13:"research",U06:"research",F13:"frustrations",F06:"barriers",F10:"last-use",F12:"use-reasons",F05:"satisfaction",F14:"lapse",F09:"sources",F03:"samples expected",F18:"confidence",F07:"purchase",F15:"outlets",F01:"brands",S04:"recap",F02:"recency",X04:"trial",P04:"priorities",P05:"finalists",S1:"shoe-actions",S1p:"packs story-packs",S2p:"packs story-packs",S1alt:"methods",S2alt:"methods",L02:"samples",L03:"packs",L08:"alternatives",L05:"outcomes"})[q.id] || (q.storyTile ? "shoe-follow" : "people");
   screen.innerHTML = `<div class="occasion">
     <button class="previous" id="back">← Back</button>
     ${q.badge ? `<small class="shop-label">${esc(q.badge)}</small>` : ""}

@@ -93,7 +93,7 @@ function continuePreview(avatar) {
     M("L09","memory","What inspired your art or craft project?",
       ["YouTube","Pinterest","Instagram","TV","Family","Only my own idea","Other"],{exclusive:"Only my own idea",show:a=>a.L01==="Art & craft"}),
     M("L02","memory","Which materials were you joining?",materials,{exclusive:unsure}),
-    Q("L03","memory","Which glue did you mainly use?",[...products,"Hot glue","Loose glue","Other","Can’t remember"],{random:products.length}),
+    Q("L03","memory","Which glue did you mainly use?",[...products,"Hot glue","Loose glue","Other"],{random:products.length}),
     Q("L12","memory","How did you get that glue?",["Bought in a shop","Quick delivery app","Online marketplace","Already had it","Someone else got it","Other",unsure]),
     Q("L07","memory","How often do you buy this glue?",["My usual choice","I buy it occasionally","First purchase",unsure],
       {show:a=>boughtLast(a)&&identified(a)}),
