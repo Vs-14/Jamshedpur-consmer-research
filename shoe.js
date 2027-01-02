@@ -5,7 +5,7 @@ function storyQuestions(products,avatar) {
   const route = (id,text,options,show=()=>true,extra={}) =>
     Q(id,id.startsWith("S2")?"album":"shoe",text,options,{show,storyTile:true,avatar,...extra});
   const glue = (id,task)=>route(id+"p","Which glue would you try for "+task+"?",
-    [...products,"Hot glue","Loose glue","Other",unsure],a=>a[id+"m"]==="Glue",{random:products.length});
+    [...products,...glueAlternatives],a=>a[id+"m"]==="Glue",{random:products.length});
   const reason = (id,attribute)=>route(id+"r","What matters most for this choice?",
     ["Works on the material","Strong hold",attribute,"Easy to use","Price","Other"],
     a=>!!a[id+"p"] && (id==="S1"||!a.S1r));

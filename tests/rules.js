@@ -75,12 +75,13 @@ for(const action of story('S1').options){
   assert.equal(['S1why','S1new','S1m'].filter(id=>story(id).show({S1:action})).length,1);
 }
 for(const id of ['S1','S2']){
+  assert.deepEqual([...story(id+'p').options].slice(-3),['Hot glue','Loose glue','Other']);
   for(const method of story(id+'m').options)
     assert.equal(story(id+'p').show({[id+'m']:method}),method==='Glue');
-  assert(story(id+'r').show({[id+'p']:'Not sure'}));
-  assert(story(id+'alt').show({[id+'p']:'Not sure'}));
+  assert(story(id+'r').show({[id+'p']:'Other'}));
+  assert(story(id+'alt').show({[id+'p']:'Other'}));
 }
-assert(!story('S2r').show({S1r:'Price',S2p:'Not sure'}));
+assert(!story('S2r').show({S1r:'Price',S2p:'Other'}));
 console.log('Consumer story choices and follow-ups passed');
 
 // Cover shop status, demand, advice and outcomes independently of the sample interviews.
@@ -110,3 +111,13 @@ for(const T13 of retailField('T13').options) assert.equal(eligible('T08',{T13}),
 for(const T14 of retailField('T14').options) assert.equal(eligible('T15',{T14}),T14.startsWith('Bought'));
 assert(!retailField('T15').optionsFn({T14:'Bought a non-glue option'}).includes('Fevibond'));
 console.log('Retailer stock, demand, advice and purchase branches passed');
+
+for(const id of ['T12','T13','T15','T16']){
+  const q=retailField(id);
+  for(const a of [{T14:'Bought glue'},{T14:'Bought glue',T02:'Never stocked',T04:'None'},{T14:'Bought a non-glue option'}]){
+    const options=q.optionsFn?q.optionsFn(a):q.options;
+    assert(options.includes('Other') && !options.includes('Not sure'));
+    const hot=options.indexOf('Hot glue');
+    if(hot>=0) assert.deepEqual([...options.slice(hot,hot+3)],['Hot glue','Loose glue','Other']);
+  }
+}

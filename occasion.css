@@ -10,8 +10,6 @@
 .occasion :is(.packs,.samples) svg{width:min(15vw,7svh,72px)}
 .occasion .packs .pick{--tile:#fff;background:#fff}
 .occasion .packs .pick:after,.occasion .samples .pick:after{width:17px;line-height:17px;font-size:12px;right:3px;top:3px}
-.occasion .story-packs .pick:last-child{grid-column:1/-1;flex-direction:row;min-height:46px}
-.occasion .story-packs .pick:last-child svg{width:28px}
 .occasion .btn:disabled{cursor:default;background:#eee8da}
 @media(max-width:350px){.occasion .packs .pick{font-size:12px;letter-spacing:-.045em}}
 @media(prefers-reduced-motion:no-preference){
@@ -25,7 +23,6 @@
 
 .occasion .packs .pick img{display:block;width:96%;height:clamp(68px,11svh,115px);object-fit:contain}
 .occasion .packs .pick{justify-content:space-between;gap:6px}
-.occasion .story-packs .pick:last-child{justify-content:center}
 .occasion .packs .pick svg{height:clamp(68px,11svh,115px)}
 .occasion .packs .pick span{text-wrap:balance}
 .occasion .alternatives .pick:nth-child(n+5){min-height:52px;font-size:clamp(14px,3.7vw,18px);background:white}

@@ -34,8 +34,9 @@ const informed=when("F01 or F02 · Recognised or used Fevibond",known);
 const stock=a=>["In stock","Temporarily out"].includes(a.T02);
 const requested=a=>["1–5","6–15","16 or more"].includes(a.T04);
 const retailBrands=["Fevibond","Fevicol","Fevikwik","Dendrite","Araldite","Camel","Loctite","DOMS","B-7000"];
-const retailGlues=[...retailBrands,"Hot glue","Loose glue","Other",unsure];
-const retailAlternatives=["Tape","Stapler","Sewing","Rubber bands","Other",unsure];
+const glueAlternatives=["Hot glue","Loose glue","Other"];
+const retailGlues=[...retailBrands,...glueAlternatives];
+const retailAlternatives=["Tape","Stapler","Sewing","Rubber bands","Other"];
 const retailTasks=["Art & craft","Repair","Model or project","Decorating","Assembly","Other",unsure];
 const unavailableActions=["Bought a different glue","Bought a non-glue option","Tried another shop","Waited for stock","Left without buying"];
 function adviceReasons(a){
@@ -71,8 +72,8 @@ const retailerQuestions=[
      optionsFn:a=>[...(requested(a)?[]:["None"]),"1–39%","40–60%","61–99%","All",unsure]
    }),
  Q("T11","retail","How did that last customer ask for glue?",["A specific brand","A type of glue","Described the job","Just glue","Help choosing",unsure],{gate:"T17 · Some customers may ask without a name",show:a=>!!a.T07&&a.T07!=="No glue customers in 30 days"&&a.T17!=="All",optionsFn:a=>[...(a.T17==="None"?[]:["A specific brand"]),"A type of glue","Described the job","Just glue","Help choosing",unsure]}),
- Q("T12","retail","Which brand did they ask for?",[...retailBrands,"Other",unsure],{...when("T11 · Specific brand requested",a=>a.T11==="A specific brand"||a.T17==="All"),optionsFn:a=>[...retailBrands.filter(b=>b!=="Fevibond"||a.T04!=="None"),"Other",unsure]}),
- Q("T13","retail","What did you recommend to them?",[...retailGlues.slice(0,-1),"A non-glue option","No advice",unsure],when("T11 · Customer recalled",a=>!!a.T11||a.T17==="All")),
+ Q("T12","retail","Which brand did they ask for?",[...retailBrands,"Other"],{...when("T11 · Specific brand requested",a=>a.T11==="A specific brand"||a.T17==="All"),optionsFn:a=>[...retailBrands.filter(b=>b!=="Fevibond"||a.T04!=="None"),"Other"]}),
+ Q("T13","retail","What did you recommend to them?",[...retailGlues,"A non-glue option","No advice"],when("T11 · Customer recalled",a=>!!a.T11||a.T17==="All")),
  Q("T08","retail","Why did you recommend it?",adviceReasons({}),{...when("T13 · Recommendation given",a=>!!a.T13&&!["No advice",unsure].includes(a.T13)),optionsFn:adviceReasons}),
  Q("T14","retail","What did that customer do?",["Bought glue","Bought a non-glue option","Left without buying",unsure],when("T11 · Customer recalled",a=>!!a.T11||a.T17==="All")),
  Q("T15","retail","What did they buy?",retailGlues,{...when("T14 · Made a purchase",a=>a.T14?.startsWith("Bought")),optionsFn:a=>a.T14==="Bought glue"?retailGlues.filter(b=>b!=="Fevibond"||a.T02!=="Never stocked"):retailAlternatives}),

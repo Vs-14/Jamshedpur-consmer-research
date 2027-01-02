@@ -53,7 +53,7 @@ Other opens an optional detail panel. Changing the answer removes the panel and 
 | Requests, possible stock gap | T09 allows all requests filled unless never stocked. T16 asks for a substitute only after another glue was bought. |
 | No recent customer | Skip the entire last-visit block and brand share. Positive demand removes this contradictory option. |
 | Customers ask by name | T17 separates None, 1–39%, 40–60%, 61–99% and All, with a separate unsure option. All goes directly to T12. None excludes a specific brand in T11 and offers a correction. A mixed share asks how the last customer requested glue. |
-| Recommendation | T13 already included Fevibond. It stays available even if someone recommended a product sold elsewhere. No advice or uncertain advice skips T08. A never-stockist cannot cite having Fevibond in stock. |
+| Recommendation | T13 already included Fevibond. It stays available even if someone recommended a product sold elsewhere. No advice skips T08. Product grids use Other for unlisted or uncertain answers, with optional text or audio. A never-stockist cannot cite having Fevibond in stock. |
 | Sale | T15 contains Fevibond for a glue sale unless never stocked. Correct stock from that screen if needed. A non-glue sale shows alternatives. T18 asks the perceived purchase reason only after a sale. No sale or unknown outcome skips both and the packing game. |
 
 ## Sheet segments

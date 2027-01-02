@@ -1,11 +1,5 @@
 .game-clock{justify-content:center}
 .game-clock strong{background:#fff1c6;border:2px solid;border-radius:25px;padding:4px 15px}
-.occasion .story-packs .pick:nth-last-child(-n+2){grid-column:auto;flex-direction:column;justify-content:center}
-.occasion .story-packs .pick:nth-last-child(2){grid-column:span 2;flex-direction:row}
-.occasion .story-packs .pick:nth-last-child(2) svg{width:32px;height:32px}
-.occasion .story-packs .pick:nth-last-child(-n+2){min-height:60px}
-.occasion .story-packs .reaction{font-size:28px}
-.occasion .story-packs .pick:is(:last-child,:nth-last-child(2)){font-size:14px}
 .occasion .methods .pick:last-child:nth-child(odd),.occasion .research .pick:last-child:nth-child(odd){grid-column:1/-1;flex-direction:row;min-height:54px}
 .occasion .research .pick{font-size:clamp(14px,4vw,18px);min-height:clamp(79px,12svh,116px);text-wrap:balance;gap:5px;padding:7px}
 .occasion .research .reaction,.occasion .methods .reaction,.occasion .recall .reaction{font-size:clamp(32px,9vw,48px)}
