@@ -47,7 +47,7 @@ with sync_playwright() as w:
       for(const [key,index] of [["gender",2],["age",2],["place",1],["glue",+(a.U01==="No")]]){
         check();const el=document.querySelectorAll("."+key+" .pick")[index];
         rows.push([key,$("screen").querySelector("h2").textContent,el.innerText]);
-        el.click();if(key==="place")click("#next");await wait();
+        el.click();await wait();
       }
     }
     for(let i=0;!s.done&&i<60;i++){

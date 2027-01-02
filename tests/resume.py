@@ -33,8 +33,7 @@ with sync_playwright() as w:
     p.locator(".age .pick").nth(3).click()
     p.locator(".place .pick").first.click()
     p.reload()
-    assert p.locator(".place [aria-pressed=true]").count()==1
-    p.click("#next")
+    assert p.is_visible(".glue-scene") and p.evaluate("s.answers.D03")== "College student"
     p.locator(".glue .pick").nth(1).click()
     p.wait_for_selector(".recall")
     p.locator(".recall .pick").first.click()

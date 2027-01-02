@@ -285,7 +285,6 @@ const hindi = {
   "Choose one main role.": "एक मुख्य विकल्प चुनें।",
   "School student": "स्कूल में पढ़ाई",
   "College student": "कॉलेज में पढ़ाई",
-  "Vocational trainee": "हुनर की ट्रेनिंग",
   "Employee": "नौकरी",
   "Self-employed": "अपना काम या कारोबार",
   "Homemaker": "घर संभालना",

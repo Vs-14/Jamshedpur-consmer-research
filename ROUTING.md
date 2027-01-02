@@ -75,7 +75,7 @@ The app sends four derived fields in each consumer snapshot. Filter for complete
 
 ## Verification
 
-Run `python tests/options.py` to exercise role changes, reloads and both tap orders for 686 ordered pairs across 11 multi-select questions using representative option sets. The three-priority builder is checked in `tests/opening.py`.
+Run `python tests/options.py` to exercise role changes, reloads and both tap orders for 668 ordered pairs across 11 multi-select questions using representative option sets. The three-priority builder is checked in `tests/opening.py`.
 
 Run `node tests/routes.js` for the active decision table. It checks 9,528 consumer combinations covering 1,308 distinct screen sequences with story selections held fixed and 2,988 retailer combinations. Equivalent choices are grouped by their effects. `node tests/rules.js` separately checks shoe actions, attachment methods, advice, demand, sale outcomes and the earlier pilot. These counts are simulated cases, not individual field interviews.
 

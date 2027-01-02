@@ -14,36 +14,42 @@ with sync_playwright() as w:
     p.locator(".gender button").first.click()
     p.locator(".age button").nth(2).click()
     p.wait_for_selector(".place")
-    def role(name):
-        p.get_by_role("button",name=name,exact=True).click()
-        assert p.locator(".place [aria-pressed=true]").all_inner_texts()==[name]
-    for label in ["College student","School student","Employee","Self-employed","Retired","Other","College student"]:
-        role(label)
-    assert not p.locator(".other-panel").count()
+    assert not p.locator("#next").count()
+    p.get_by_role("button",name="Other",exact=True).click()
+    p.fill("#other-text","Local craft")
     p.reload()
-    assert p.locator(".place [aria-pressed=true]").all_inner_texts()==["College student"]
+    assert p.input_value("#other-text")=="Local craft"
     p.click("#next")
-    assert p.evaluate("s.answers.D03")== "College student"
+    assert p.evaluate("s.answers.D03_other")=="Local craft"
+    p.click("#previous")
+    p.get_by_role("button",name="College student",exact=True).click()
+    assert p.is_visible(".glue-scene")
+    assert p.evaluate("s.answers.D03==='College student' && !s.answers.D03_other")
     p.click("#previous")
     p.click("#previous")
     p.locator(".age button").first.click()
     p.wait_for_selector(".place")
-    assert p.is_disabled("#next") and p.evaluate("!s.answers.D03")
+    assert not p.locator("#next").count() and p.evaluate("!s.answers.D03")
     assert not p.locator(".place [aria-pressed=true]").count()
-    role("School student")
-    p.click("#next")
+    p.get_by_role("button",name="School student",exact=True).click()
     assert p.evaluate("s.answers.D03")== "School student"
     results=p.evaluate("""()=>{
       const assert=(yes,msg)=>{if(!yes)throw Error(msg)};
       const screen=$("screen");
-      const banned=["Looking for work","Prefer not to say"];
+      const banned=["Vocational trainee","Looking for work","Prefer not to say"];
       for(let i=0;i<8;i++){
         s.opening[1]=i;
         opening("place");
-        const tiles=[...screen.querySelectorAll(".place .pick")];
-        for(const tile of tiles){
-          assert(!banned.includes(tile.innerText),"irrelevant role");
-          tile.click();
+        const labels=[...screen.querySelectorAll(".place .pick")].map(el=>el.innerText);
+        for(const [j,label] of labels.entries()){
+          assert(!banned.includes(label),"irrelevant role");
+          screen.querySelectorAll(".place .pick")[j].click();
+          if(label==="Other"){
+            assert(s.current==="place" && $("next") && $("record"),"Other should wait");
+            $("next").click();
+          }
+          assert(s.current==="glue" && s.answers.D03===label,"role did not advance");
+          $("previous").click();
           assert(screen.querySelectorAll(".place .pick[aria-pressed=true]").length===1,"role collision");
         }
       }

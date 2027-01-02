@@ -3,7 +3,7 @@ function roleOptions(age) {
   if(age===0) return ["School student","Other"];
   return [
     ...(age<=2?["School student"]:[]),
-    "College student","Vocational trainee","Employee","Self-employed","Homemaker",
+    "College student","Employee","Self-employed","Homemaker",
     ...(age>=2?["Retired"]:[]),"Other"
   ];
 }
@@ -82,7 +82,7 @@ function startOpening(screen, welcome, proceed) {
     const step = steps[index];
     if(step.key==="place"){
       step.options=roleOptions(answers[1]);
-      const icons={"School student":cap,"College student":cap,"Vocational trainee":work,
+      const icons={"School student":cap,"College student":cap,
         Employee:work,"Self-employed":work,Homemaker:house,Retired:person(false),Other:occasionArt.Other};
       step.art=step.options.map(label=>icons[label]);
     }
@@ -104,40 +104,40 @@ function startOpening(screen, welcome, proceed) {
       <h2 tabindex="-1">${step.title}</h2>
       ${step.key==="glue" ? glueScene(answers[0], answers[1], ...stages[answers[1]]) : ""}
       ${local?"<p>Choose one main role.</p>":""}
-      <div class="choices ${step.key}">${tiles}</div>
-      ${local?'<div class="actions"><button id="next" class="btn btn-primary">Continue <span>→</span></button></div>':""}`;
+      <div class="choices ${step.key}">${tiles}</div>`;
     const scene = screen.querySelector(".glue-scene");
     if(scene) poseGlue(scene,false,0);
     const back = screen.querySelector("#previous");
     back.onclick = () => { if (!pending) {cancelRecording();show(index-1);} };
     const buttons = screen.querySelectorAll(".pick");
     if(local){
-      const next=screen.querySelector("#next");
       let extra=null;
-      function select(label){
+      function advanceRole(label){
+        if(pending || staleTab()) return;
+        pending=true;
         answers[index]=label;
-        buttons.forEach((b,j)=>b.setAttribute("aria-pressed",step.options[j]===label));
-        next.disabled=!label;
-        if(label==="Other" && !extra){
-          extra=otherPanel("D03",busy=>{next.disabled=busy;});
-          screen.querySelector(".choices").after(extra.box);
-        } else if(label!=="Other" && extra){
-          cancelRecording();
-          extra.box.remove();
-          extra=null;
-        }
+        if(label==="Other") commitOther("D03",extra.read());
+        else if(s.otherDrafts) delete s.otherDrafts.D03;
+        cancelRecording();
+        saveOpening({D03:label},steps[index+1].key);
+        show(index+1);
+      }
+      function openOther(){
+        if(extra || pending || staleTab()) return;
+        answers[index]="Other";
+        buttons.forEach((b,j)=>b.setAttribute("aria-pressed",step.options[j]==="Other"));
+        extra=otherPanel("D03",busy=>{next.disabled=busy;});
+        screen.append(extra.box);
+        extra.box.insertAdjacentHTML("beforeend",'<button id="next" class="btn btn-primary">Continue <span>→</span></button>');
+        const next=extra.box.querySelector("#next");
+        next.onclick=()=>advanceRole("Other");
         save();
       }
-      select(step.options[selected]);
-      next.onclick=()=>{
-        if(pending || next.disabled || staleTab()) return;
-        pending=true;
-        if(extra) commitOther("D03",extra.read());
-        cancelRecording();
-        saveOpening({D03:answers[index]},steps[index+1].key);
-        show(index+1);
-      };
-      buttons.forEach((button,i)=>button.onclick=()=>select(step.options[i]));
+      if(answers[index]==="Other") openOther();
+      buttons.forEach((button,i)=>{
+        const label=step.options[i];
+        button.onclick=label==="Other"?openOther:()=>advanceRole(label);
+      });
     } else buttons.forEach((button,i)=>{
       button.onclick = () => {
         if(pending) return;

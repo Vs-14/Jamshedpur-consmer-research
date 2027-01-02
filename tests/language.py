@@ -29,7 +29,21 @@ with sync_playwright() as w:
             assert page.evaluate('s.answers.T01==="Other" && s.answers.T01_other==="खिलौने की दुकान"')
         else:
             assert page.evaluate('recallConflict({F01:[NONE],R01:"फेविबॉन्ड"})')
+            page.locator(".gender button").first.click()
+            page.locator(".age button").nth(2).click()
+            page.wait_for_selector(".place")
+            assert not page.locator("#next").count()
+            page.locator(".place .pick").last.click()
+            assert page.inner_text("#next").startswith("आगे बढ़ें")
+            page.fill("#other-text","खेती")
+            page.click("#next")
+            assert page.evaluate('s.answers.D03_other==="खेती"')
             page.click("#previous")
+            page.locator(".place .pick").first.click()
+            assert page.is_visible(".glue-scene")
+            assert page.evaluate('s.answers.D03==="School student" && !s.answers.D03_other')
+            for _ in range(4):
+                page.click("#previous")
             page.click("#start")
             assert page.inner_text("h2")=="What’s your gender?"
         page.evaluate("restartInterview()")

@@ -44,7 +44,7 @@ with sync_playwright() as w:
         page.route("https://script.google.com/**",lambda r:r.abort())
         page.goto(os.getenv("SURVEY_URL","http://127.0.0.1:8080/")+"?test")
         page.tap("#start")
-        for group,n in [('gender',3),('age',8),('place',7)]:
+        for group,n in [('gender',3),('age',8),('place',6)]:
             page.wait_for_selector('.'+group)
             page.wait_for_timeout(400)
             buttons=page.locator('.pick')
@@ -56,7 +56,6 @@ with sync_playwright() as w:
             if width==390 and os.getenv("CAPTURE"):
                 page.screenshot(path='/workspace/'+group+'.png')
             buttons.nth((0 if width==320 else 2 if width==768 else 1) if group=="gender" else 1).tap()
-        page.tap("#next")
         page.wait_for_selector(".glue-scene")
         page.tap("#previous")
         page.tap("#previous")
@@ -64,15 +63,13 @@ with sync_playwright() as w:
         page.locator(".age .pick").nth({320:0,390:5,768:7}[width]).tap()
         page.locator(".place .pick").last.tap()
         assert page.locator(".place [aria-pressed=true]").count()==1
-        page.locator(".place .pick").first.tap()
-        assert page.locator(".place [aria-pressed=true]").count()==1
+        assert page.is_visible("#next") and page.is_visible("#other-text")
         if width==320:
             assert page.locator(".place .pick").all_inner_texts()==["School student","Other"]
+            page.tap("#next")
         else:
             page.locator(".place .pick").nth(1).tap()
-            assert page.locator(".place [aria-pressed=true]").count()==1
-            assert page.locator(".place .pick").first.get_attribute("aria-pressed")=="false"
-        page.tap("#next")
+        page.wait_for_selector(".glue-scene")
         def wait(q):
             page.wait_for_function('id=>s.current===id && !document.querySelector(".apply-game,.glue-scene")',arg=q)
             assert not page.locator('.dots,progress,.progress-track,[role=progressbar]').count()
